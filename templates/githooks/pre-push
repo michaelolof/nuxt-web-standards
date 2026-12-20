@@ -1,0 +1,4 @@
+#!/bin/sh
+# AGT-4: the fast gate before a push. Runs once the owner sets `git config core.hooksPath .githooks`.
+set -e
+pnpm -s gate:fast

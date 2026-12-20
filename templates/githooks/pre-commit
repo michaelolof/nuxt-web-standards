@@ -1,0 +1,14 @@
+#!/bin/sh
+# AGT-4: ESLint and Stylelint on the staged files, and the standard's check. Runs once the owner sets
+# `git config core.hooksPath .githooks`.
+set -e
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+scripts=$(printf '%s\n' "$staged" | grep -E '\.(vue|ts|mts|mjs|js)$' | grep -v '^\.standards/' || true)
+styles=$(printf '%s\n' "$staged" | grep -E '\.(vue|scss|css)$' | grep -v '^\.standards/' || true)
+if [ -n "$scripts" ]; then
+    printf '%s\n' "$scripts" | xargs pnpm exec eslint
+fi
+if [ -n "$styles" ]; then
+    printf '%s\n' "$styles" | xargs pnpm exec stylelint --allow-empty-input
+fi
+pnpm -s standards:check

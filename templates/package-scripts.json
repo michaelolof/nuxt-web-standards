@@ -1,0 +1,57 @@
+{
+    "scripts": {
+        "dev": "node .standards/tools/with-ports.mjs nuxt dev --port {nuxt}",
+        "build": "nuxt build",
+        "build:staging": "NUXT_ENVIRONMENT=staging nuxt build",
+        "lint": "eslint . && stylelint \"**/*.{css,scss,vue}\" --allow-empty-input && pnpm standards:check",
+        "lint:fix": "eslint . --fix && stylelint \"**/*.{css,scss,vue}\" --allow-empty-input --fix",
+        "typecheck": "nuxt typecheck",
+        "test": "vitest run --project unit --passWithNoTests && node --test \".standards/**/*.test.mjs\"",
+        "test:integration": "vitest run --project integration --passWithNoTests",
+        "test:e2e": "node .standards/tools/with-ports.mjs playwright test",
+        "gate:fast": "pnpm lint && pnpm typecheck && pnpm test",
+        "gate": "pnpm gate:fast && pnpm build-storybook && pnpm build:staging && pnpm test:e2e",
+        "storybook": "node .standards/tools/with-ports.mjs storybook dev --no-open -p {storybook}",
+        "build-storybook": "storybook build -o .cache/storybook",
+        "standards:setup": "node .standards/tools/setup.mjs",
+        "standards:check": "node .standards/tools/check.mjs",
+        "standards:rules": "node .standards/tools/standards.mjs --rules",
+        "design:harness": "node .standards/tools/design-harness.mjs",
+        "design:parity": "node .standards/tools/parity.mjs",
+        "inventory": "node .standards/tools/inventory.mjs",
+        "audit:stories": "node .standards/tools/audit-stories.mjs",
+        "critique:clock": "node .standards/tools/critique-clock.mjs",
+        "critique:lesson": "node .standards/tools/critique-lesson.mjs",
+        "contracts:pull": "node scripts/contracts-pull.mjs",
+        "contracts:generate": "node scripts/contracts-generate.mjs",
+        "contracts:check": "node scripts/contracts-generate.mjs --check",
+        "contracts:drift": "node scripts/contracts-drift.mjs"
+    },
+    "fixed": [
+        "lint",
+        "test",
+        "gate:fast",
+        "gate",
+        "standards:setup",
+        "standards:check",
+        "standards:rules",
+        "design:harness",
+        "design:parity",
+        "inventory",
+        "audit:stories",
+        "critique:clock",
+        "critique:lesson"
+    ],
+    "upstreamOnly": [
+        "contracts:pull",
+        "contracts:generate",
+        "contracts:check",
+        "contracts:drift"
+    ],
+    "devDependencies": {
+        "@nuxt/eslint": "1.17.0",
+        "sass-embedded": "1.105.0",
+        "vitest": "4.1.11",
+        "vue-tsc": "3.3.11"
+    }
+}
