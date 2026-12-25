@@ -1,10 +1,12 @@
-// The visible audit of a design's stories (IMP-10). Opens each story named with --filter, in every theme and width,
-// and records: the play's outcome, errors the story threw, console errors, failed requests, a page left blank,
-// horizontal overflow, the theme applied, and axe-core's violations (WCAG 2.2 AA and its best practices). Screenshots and
-// the report go to the system's temporary folder, never the repository.
+// The visible audit of a design's stories (IMP-10, IMP-18). Opens only the stories of what changed, in every theme
+// and width, and records: the play's outcome, errors the story threw, console errors, failed requests, a page left
+// blank, horizontal overflow, the theme applied, and axe-core's violations (WCAG 2.2 AA and its best practices). After a
+// round, a re-check covers only what failed and what changed since (IMP-8). Screenshots and the report go to temp/
+// (LAY-17), never a folder git tracks.
 //
-//   pnpm audit:stories --filter <the stories of what you designed> [--url http://localhost:6006] [--themes light,dark]
-//       [--viewports 1440,1024,390,320] [--screenshots] [--out <dir>]
+//   pnpm audit:stories --filter <the stories of what you changed> [--url http://localhost:6006] [--themes light,dark]
+//       [--viewports 1440,1024,390,320] [--screenshots] [--out <a folder under temp/>]
+//   pnpm audit:stories --changed [<git ref>]                         the stories the work changed
 //   pnpm audit:stories --all --because "<the owner's words asking for everything>"
 //
 // It reads the Storybook already running on this folder's port (STORYBOOK_PORT), or the one --url names; it never
@@ -12,46 +14,18 @@
 // (the story sets its own appearance).
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { loadConfig, projectRoot } from "./config.mjs";
 import { invokedDirectly } from "./invoked.mjs";
 import { portsOf } from "./ports.mjs";
+import { changedStories, checkScope, fingerprintOf, lastRound, recordRound, roundProblem, scopeRefusal } from "./scope.mjs";
+import { tempPath } from "./temp.mjs";
+import { workRefusal } from "./work.mjs";
 
-/** More stories than one design draws: a filter reaching past this is a sweep of an area or the board. */
-export const mostStories = 100;
-
-/** @returns The stories an audit may open, or why it refuses (IMP-9: the stories of what was designed). */
-export function auditScope({ entries, filters, all, because }) {
-    const stories = entries.filter((entry) => entry.type === "story");
-
-    if (all) {
-        if (because.trim() === "") {
-            return { refusal: "--all audits every story, only when the owner asks for it: give their words in --because." };
-        }
-
-        return { stories: stories.filter((entry) => !entry.title.startsWith("Explorations/")) };
-    }
-
-    if (filters.length === 0) {
-        return { refusal: "Name the stories of what you designed with --filter <ids or titles> (IMP-9)." };
-    }
-
-    const chosen = stories.filter((entry) => filters.some((filter) => entry.id.startsWith(filter) || entry.title.startsWith(filter)));
-
-    if (chosen.length === 0) {
-        return { refusal: `--filter matches no story: ${filters.join(", ")}.` };
-    }
-
-    if (chosen.length > mostStories) {
-        return {
-            refusal: `--filter reaches ${String(chosen.length)} stories, more than one design draws (${String(mostStories)}): `
-                + "name the stories of what you designed (IMP-9).",
-        };
-    }
-
-    return { stories: chosen };
+/** @returns The stories an audit may open, or why it refuses (IMP-18): the stories of what changed. */
+export function auditScope(options) {
+    return checkScope(options);
 }
 
 /** @returns Whether a story is audited at a width, by its tags. */
@@ -95,8 +69,16 @@ async function main() {
     const viewports = option(args, "viewports", "1440,1024,390,320").split(",").map(Number);
     const screenshots = args.includes("--screenshots");
     const run = new Date().toISOString().replaceAll(/[:.]/gu, "-");
-    const outDir = option(args, "out", join(tmpdir(), "standards-audit", run));
+    const outDir = option(args, "out", tempPath(root, "audit", run));
+    const early = scopeRefusal({ filters, changed: args.includes("--changed"), all: args.includes("--all"), because: option(args, "because", "") }) ?? workRefusal(root);
     let index;
+
+    if (early !== undefined) {
+        process.stderr.write(`${early}\n`);
+        process.exitCode = 1;
+
+        return;
+    }
 
     try {
         const answer = await fetch(`${baseUrl}/index.json`);
@@ -109,16 +91,51 @@ async function main() {
         return;
     }
 
+    const entries = Object.values(index.entries ?? {});
+    const fingerprint = fingerprintOf(root, entries, config);
+    const last = lastRound(root, "audit");
+    const refuse = (message) => {
+        process.stderr.write(`${message}\n`);
+        process.exitCode = 1;
+    };
+    let changed;
+
+    if (args.includes("--changed")) {
+        const base = option(args, "changed", undefined);
+
+        try {
+            changed = changedStories({ root, config, entries, base, last, fingerprint });
+        } catch (error) {
+            refuse(error instanceof Error ? error.message : String(error));
+
+            return;
+        }
+    }
+
     const scope = auditScope({
-        entries: Object.values(index.entries ?? {}),
+        entries,
         filters,
+        changed,
         all: args.includes("--all"),
         because: option(args, "because", ""),
     });
 
     if ("refusal" in scope) {
-        process.stderr.write(`${scope.refusal}\n`);
-        process.exitCode = 1;
+        refuse(scope.refusal);
+
+        return;
+    }
+
+    const problem = scope.all === true ? undefined : roundProblem({ root, config, entries, stories: scope.stories, last, fingerprint });
+
+    if (problem !== undefined) {
+        refuse(problem);
+
+        return;
+    }
+
+    if (scope.stories.length === 0) {
+        process.stdout.write("No story of what changed: nothing to audit.\n");
 
         return;
     }
@@ -267,6 +284,11 @@ async function main() {
     const reportPath = join(outDir, "report.json");
 
     writeFileSync(reportPath, JSON.stringify({ summary, results }, null, 2));
+    recordRound(root, "audit", {
+        stories: scope.stories.map((story) => story.id),
+        failed: [...new Set(failing.map((result) => result.id))],
+        fingerprint,
+    });
     process.stdout.write(`\n${JSON.stringify(summary)}\nReport: ${reportPath}\n`);
 
     if (failing.length > 0) {

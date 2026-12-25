@@ -11,15 +11,17 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { lintPackages, nuxtConfigProblems, projectRoot, withDefaults } from "./config.mjs";
 import { emptyLessons } from "./critique-lesson.mjs";
 import { invokedDirectly } from "./invoked.mjs";
+import { tempFolder, withTempIgnored } from "./temp.mjs";
 
 const standardUrl = new URL("..", import.meta.url);
 const standardRoot = fileURLToPath(standardUrl);
 
-export const skills = ["open-design", "open-design-creator", "critique", "patterns"];
+export const skills = ["open-design", "open-design-creator", "critique", "patterns", "research"];
 
 const hookEvents = [
     { event: "SessionStart", matcher: undefined, script: "lessons-at-start.mjs", timeout: 30 },
     { event: "PreToolUse", matcher: "Edit|MultiEdit|Write|NotebookEdit|Bash|mcp__open-design__.*", script: "design-guard.mjs", timeout: 30 },
+    { event: "PreToolUse", matcher: "Write|mcp__playwright__.*", script: "throwaway-guard.mjs", timeout: 10 },
     { event: "PostToolUse", matcher: "Edit|MultiEdit|Write", script: "after-edit.mjs", timeout: 120 },
     { event: "PostToolUse", matcher: "mcp__open-design__.*|mcp__playwright__.*|Read|ReadMcpResourceTool", script: "harness-use.mjs", timeout: 10 },
     { event: "Stop", matcher: undefined, script: "before-stop.mjs", timeout: 600 },
@@ -50,7 +52,7 @@ export function mcpJson(root, folder) {
     return `${JSON.stringify({ mcpServers: { "open-design": server("open-design"), playwright: server("playwright") } }, null, 2)}\n`;
 }
 
-/** @returns A session folder's agent settings: both MCP servers enabled and the five hooks wired (AGT-3, DPR-2). */
+/** @returns A session folder's agent settings: both MCP servers enabled and the six hooks wired (AGT-3, DPR-2). */
 export function agentSettings(root, folder) {
     const standard = standardFrom(root, folder);
     const hooks = {};
@@ -98,6 +100,8 @@ export function plannedFiles(root, config) {
         { path: ".githooks/pre-commit", text: template("githooks/pre-commit"), runs: true },
         { path: ".githooks/pre-push", text: template("githooks/pre-push"), runs: true },
         { path: ".github/workflows/gate.yml", text: template("github/gate.yml") },
+        { path: "playwright.visual.config.ts", text: template("visual/playwright.visual.config.ts") },
+        { path: "tests/visual/stories.visual.ts", text: template("visual/stories.visual.ts") },
         { path: config.design.patterns, text: template("design/PATTERNS.md") },
         { path: config.design.lessons, text: emptyLessons },
         { path: config.design.departures, text: template("design/departures.md") },
@@ -148,6 +152,18 @@ export function mergedScripts(manifest, config, force) {
 export function setUp(root, config, options = {}) {
     const { force = false, dryRun = false } = options;
     const report = { written: [], same: [], kept: [], linked: [], scripts: [], todo: nuxtConfigProblems(root) };
+    const ignoreFile = join(root, ".gitignore");
+    const ignored = withTempIgnored(existsSync(ignoreFile) ? readFileSync(ignoreFile, "utf8") : "");
+
+    if (ignored === undefined) {
+        report.same.push(".gitignore");
+    } else {
+        report.written.push(`.gitignore (${tempFolder}/ added)`);
+
+        if (!dryRun) {
+            writeFileSync(ignoreFile, ignored);
+        }
+    }
 
     for (const file of plannedFiles(root, config)) {
         const target = join(root, file.path);
@@ -267,7 +283,7 @@ async function main() {
     process.stdout.write(`${lines.join("\n")}\n`);
 
     if (!dryRun) {
-        process.stdout.write("Then: fill in standards.config.mjs, map design/PATTERNS.md, and run pnpm standards:check.\n");
+        process.stdout.write("Then: fill in standards.config.mjs; building a design system, run pnpm tokens:init; map design/PATTERNS.md; and run pnpm standards:check.\n");
     }
 }
 

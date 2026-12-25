@@ -3,7 +3,7 @@
 //
 //   pnpm critique:lesson                                   the lessons in force
 //   pnpm critique:lesson propose "<the owner's words>" --from <plan>      any session: into the Inbox, for the critic
-//   pnpm critique:lesson add "<the owner's words>" --title "<the lesson>" --rule DSN-11 --detector stylelint|lint|hook|look
+//   pnpm critique:lesson add "<the owner's words>" --title "<the lesson>" --rule FND-9 --detector stylelint|lint|hook|look
 //   pnpm critique:lesson settle <n>                        the critic: the Inbox's nth entry is settled
 //   pnpm critique:lesson area L-1 <feature> clean|told|to fix|fixed|open ["where"]
 //   pnpm critique:lesson check                             every lesson names a rule that exists and a known detector
@@ -23,7 +23,7 @@ export const detectors = new Set(["stylelint", "lint", "hook", "look"]);
 export const states = new Set(["unchecked", "clean", "told", "to fix", "fixed", "open"]);
 
 const headOf = /^## (L-(\d+)) · (.+)$/u;
-const heardFolder = ".cache/critique/heard";
+const heardFolder = "temp/critique/heard";
 
 /** The file a project starts with: what it's for, and an empty Inbox. */
 export const emptyLessons = `# Lessons

@@ -3,7 +3,7 @@
 How a screen is put together. A screen is built from six layers, each the one authority on its job, and each designed
 and implemented in its own place. This chapter says what each layer holds, what a page does, how a component is
 written, and what a screen shows and how it moves. What each layer must look like is
-[10 · Design](10-design.md); how a design change is made and checked is [11 · Design process](11-design-process.md).
+[14 · Design](14-design.md); how a design change is made and checked is [15 · Design process](15-design-process.md).
 
 ## Rules at a glance
 
@@ -11,7 +11,7 @@ written, and what a screen shows and how it moves. What each layer must look lik
 | --- | --- | --- |
 | CMP-1 | A screen is built from six layers, each in its place and each the one authority on its job: foundations, UI (`components/ui/`), patterns (`components/patterns/`), the shell (`components/shell/`), features (`features/<feature>/`) and pages (`pages/`). | `pnpm standards:check` (layout), layer lint |
 | CMP-2 | Below the features, a component takes props and sends events: it never imports or calls the client, the queries, the stores, the features, the route or the router. | `standards/layers-presentational-*` |
-| CMP-3 | The UI layer draws each design-system part as the design system's own code draws it, under the config's UI prefix, its props, events and slots following that part's, proven by parity, and names no domain. | parity check, review |
+| CMP-3 | The UI layer is the design system's parts, under the config's UI prefix: built by the system's own chapters, or drawn as an adopted system's code draws them; it takes props, sends events and names no domain. | parity check, the part's checklist, review |
 | CMP-4 | A pattern is what more than one feature draws: one of the catalogue's patterns, built once in `components/patterns/`, holding no domain; a part only one feature draws stays in that feature. | `pnpm standards:check` (patterns), review |
 | CMP-5 | The shell is drawn once, by the `default` layout, and kept while pages change; a page asks it for what it needs through one store; it is never redrawn or redesigned for a screen. | review |
 | CMP-6 | A page reads the address, declares its permission (or why it's open), checks its path parameters and draws its feature, and does nothing else. | `pnpm standards:check` (pages), review |
@@ -25,7 +25,7 @@ written, and what a screen shows and how it moves. What each layer must look lik
 | CMP-14 | A dialog checks only that what it asks for is there; the source decides the rest, and a refusal keeps the dialog open. | review |
 | CMP-15 | Show what the source sent, or nothing: no invented value, no fixture's name, no typed day, and every "now" from the clock. | `standards/no-invented-fallback`, `standards/no-fixture-reference`, `standards/no-fixed-day` |
 | CMP-16 | Every number, amount, date and duration is formatted through `shared/format/`, with times in the reader's own zone, named once. | ESLint `no-restricted-syntax` |
-| CMP-17 | The shell stays still and only the content region steps, on the design system's motion; a page answers at once, in its loading form, and the answer lands in place. | Stylelint (motion tokens), page-change journeys, review |
+| CMP-17 | A page answers at once, in its loading form, and the answer lands in place; what stays on the next page stays still, and what changes moves as the motion foundation says. | Stylelint (motion tokens), page-change journeys, review |
 | CMP-18 | A page composes the same components its story draws; a screen that changes changes its component and its story together. | review |
 | CMP-19 | Leaving the app is a decision: a screen opens another site, a new tab, `mailto:` or `tel:` only where the project's own rules list that way out. | `standards/no-outside-link`, review |
 
@@ -38,11 +38,11 @@ above uses what the one below gives and never overrides it.
 
 | Layer | Implementation | Design | Checked by |
 | --- | --- | --- | --- |
-| **Foundations** | The design system's tokens, the type scale, motion, and the project's colour roles (one file, [DSN-8](10-design.md#dsn-8--the-frames-colours-are-one-file-of-roles)). No components. | Storybook › Foundations draws every value and its measures ([DPR-4](11-design-process.md#dpr-4--storybook-is-the-designs-source)). | Stylelint (tokens only, sizes only from the scale), the theme pair check |
-| **UI** | `app/components/ui/<group>/` (`actions/`, `forms/`, `overlays/`, `feedback/`, `data/`, `navigation/`, `icons/`, `brand/`): each component draws one design-system part (CMP-3). Knows no domain, holds no state. | Storybook › UI, laid out Component › Variant › State ([DPR-5](11-design-process.md#dpr-5--a-part-is-shown-component--variant--state)); the inventory is searched before anything new is built. | parity, the folder check, the layer lint |
-| **Patterns** | `app/components/patterns/`: what more than one feature draws (CMP-4), from the pattern catalogue ([DSN-21](10-design.md#dsn-21--the-pattern-catalogue)). Props in, events out. | Storybook › Patterns, one story per pattern state; the project maps each catalogue pattern to its component in `design/PATTERNS.md`. | the layer lint, the pattern-exception check |
-| **Shell** | `app/components/shell/`: the frame (navigation, header, search, account menu), drawn once by `app/layouts/default.vue` (CMP-5); the pages before signing in drawn by their own layout. | One implementation, never redesigned for a screen ([DSN-9](10-design.md#dsn-9--a-composite-has-one-implementation)); Storybook › Shell, the sign-in pages included. | the layer lint, the theme pair check, looks at 1440, 1024 and 390 |
-| **Features** | `app/features/<feature>/`, flat ([LAY-4](01-project-layout.md#lay-4--one-flat-module-per-feature)): screens and their parts; reads through its area's queries, builds the screen from the layers below, sends writes, asks permissions and passes them down. | Screens are business and product logic only (CMP-7); Storybook › Screens draws the feature's own components reading the mock ([DPR-6](11-design-process.md#dpr-6--a-story-reads-the-mock-live)). | the layer import lint, the repository checks |
+| **Foundations** | The design system's tokens, the type scale, motion, and the project's colour roles (one file, [SYS-4](10-design-system.md#sys-4--one-design-system-built-or-adopted)). No components. | Storybook › Foundations draws every value and its measures ([DPR-4](15-design-process.md#dpr-4--storybook-is-the-designs-source)). | Stylelint (tokens only, sizes only from the scale), the theme pair check |
+| **UI** | `app/components/ui/<group>/` (`actions/`, `forms/`, `overlays/`, `feedback/`, `data/`, `navigation/`, `icons/`, `brand/`): each component draws one design-system part (CMP-3). Knows no domain, holds no state. | Storybook › UI, laid out Component › Variant › State ([DPR-5](15-design-process.md#dpr-5--a-part-is-shown-component--variant--state)); the inventory is searched before anything new is built. | parity, the folder check, the layer lint |
+| **Patterns** | `app/components/patterns/`: what more than one feature draws (CMP-4), from the pattern catalogue ([PRT-10](12-parts-and-patterns.md#prt-10--patterns-are-the-projects-own-in-one-catalogue)). Props in, events out. | Storybook › Patterns, one story per pattern state; the project maps each catalogue pattern to its component in `design/PATTERNS.md`. | the layer lint, the pattern-exception check |
+| **Shell** | `app/components/shell/`: the frame (navigation, header, search, account menu), drawn once by `app/layouts/default.vue` (CMP-5); the pages before signing in drawn by their own layout. | One implementation, never redesigned for a screen ([DSN-6](14-design.md#dsn-6--a-composite-has-one-implementation)); Storybook › Shell, the sign-in pages included. | the layer lint, the theme pair check, looks at 1440, 1024 and 390 |
+| **Features** | `app/features/<feature>/`, flat ([LAY-4](01-project-layout.md#lay-4--one-flat-module-per-feature)): screens and their parts; reads through its area's queries, builds the screen from the layers below, sends writes, asks permissions and passes them down. | Screens are business and product logic only (CMP-7); Storybook › Screens draws the feature's own components reading the mock ([DPR-6](15-design-process.md#dpr-6--a-story-reads-the-mock-live)). | the layer import lint, the repository checks |
 | **Pages** | `app/pages/`: reads the address, declares its permission, draws its feature (CMP-6). | Nothing of their own: a page draws what its feature's stories draw (CMP-18). | the page check |
 
 - A part only one feature draws belongs to that feature, never to `patterns/`. A part a second feature starts to draw
@@ -72,31 +72,32 @@ reads data without touching it.
 **Checked by.** `standards/layers-presentational-imports`, `standards/layers-presentational-calls`,
 `standards/layers-presentational-template-calls`.
 
-## CMP-3 · The UI layer draws the design system
+## CMP-3 · The UI layer is the design system's parts
 
 **Rule.**
-- `app/components/ui/` is the project's UI layer on its design system (named in `standards.config.mjs`). Every part
-  draws the design system's markup as the design system's own code draws it (its copy in `vendor/`): its elements,
-  classes and scoped styles, adjusted only where they tie it to another product (its words, its composables), and
-  proven by parity, its recorded departures excepted ([DSN-5](10-design.md#dsn-5--a-screen-starts-from-the-design-systems-nearest)).
-- Each part keeps the config's UI prefix (`uiPrefix`), and its props, events and slots follow the design system's own
-  part's.
+- `app/components/ui/` is the project's UI layer: the design system's parts, each under the config's UI prefix
+  (`uiPrefix`).
+  - For a system the project builds, they are the system's parts, built by
+    [12 · Parts and patterns](12-parts-and-patterns.md) on its tokens, each done by its checklist
+    ([PRT-9](12-parts-and-patterns.md#prt-9--a-part-is-done-when-its-checklist-is)).
+  - For an adopted system, each part draws the system's own part as its code draws it, keeping its props, events and
+    slots, proven by parity, its recorded departures excepted
+    ([PRT-13](12-parts-and-patterns.md#prt-13--an-adopted-systems-parts-are-drawn-as-its-code-draws-them)).
 - A UI component takes props, sends events and draws markup. It never imports state, the API or the router, and never
   names a domain.
-- Where the design system ships only written guidance and no code, the UI layer is drawn from that guidance and its
-  stories are the reference; parity then compares against the design system's own published examples.
 
-**Why.** A UI layer that redraws the design system its own way drifts from it with every release. Drawing its markup as
-its own code does, and proving it, keeps the product pixel-true to the system.
+**Why.** The UI layer is where the system becomes code. A part that holds a domain or state can't be used by the next
+screen, and a part that redraws an adopted system its own way drifts from it with every release.
 
-**Checked by.** the parity check (`pnpm design:parity`, where the design system ships code), review.
+**Checked by.** the parity check (`pnpm design:parity`, for an adopted system that ships code), the part's checklist,
+review.
 
 ## CMP-4 · A pattern is what more than one feature draws
 
 **Rule.**
 - A pattern is a part more than one feature draws and that has no domain of its own: a listing's toolbar, a record's
   head, a history, a confirmation dialog, a file preview.
-- Each is one of the catalogue's patterns ([DSN-21](10-design.md#dsn-21--the-pattern-catalogue)), built once in
+- Each is one of the catalogue's patterns ([PRT-10](12-parts-and-patterns.md#prt-10--patterns-are-the-projects-own-in-one-catalogue)), built once in
   `app/components/patterns/` and mapped to its catalogue entry in the project's `design/PATTERNS.md`.
 - A screen that does a pattern's job uses the pattern. A departure from it needs a row in the departures register
   (`design/departures.md`) and a comment where it departs (`standards-pattern-exception <id>: <why>`).
@@ -117,7 +118,7 @@ once.
   shell store. The server draws the navigation's current place from the address.
 - A record's Back, and the pages it opens, come from one composable; addresses are built in one helper file.
 - The shell is never redrawn, animated or redesigned for a screen. If it can't take a screen's content, it is extended
-  once, in the shell ([DSN-9](10-design.md#dsn-9--a-composite-has-one-implementation)).
+  once, in the shell ([DSN-6](14-design.md#dsn-6--a-composite-has-one-implementation)).
 
 **Why.** A frame redrawn on every page flickers, loses its scroll and its open menus, and a copy made for one screen
 drifts from the rest.
@@ -310,35 +311,35 @@ time can see whose clock it is, and one formatter means every screen agrees.
 **Checked by.** ESLint `no-restricted-syntax` (`Intl.NumberFormat`, `toLocaleString`, a locale literal), the
 formatters' unit tests, review.
 
-## CMP-17 · The shell stays still; the page steps
+## CMP-17 · A page answers at once; what changes moves as the motion foundation says
 
 **Rule.**
-- The shell never moves: the bar, the navigation and the phone header hold still through every page change; the
-  navigation's current place moves at once. Only the content region steps, on the design system's motion tokens: the
-  page leaves, the next arrives, and Back travels the other way. Within a page (a tab, a filter, a dialog) nothing
-  steps.
 - A page answers at once. In the browser it doesn't await its reads: it draws its loading form in its own shape (a
-  list's rows at a row's height, a record's head and cards) and the answer lands in place, nothing above it moving.
-  Never an empty region, an empty state or "—" while the source hasn't answered.
+  list's rows at a row's height, a record's sections) and the answer lands in place, nothing above it moving. Never an
+  empty region, an empty state or a missing-value mark while the source hasn't answered.
+- What stays on the next page (the shell, its navigation) stays where it is through the change; the navigation's
+  current place moves at once. What changes moves by the motion foundation's named page transition
+  ([FND-18](11-foundations.md#fnd-18--motion-has-a-job-before-it-has-a-value)), and under reduced motion nothing moves.
 - Signing in and out are full loads: the page left stays as it is until the browser replaces it, never drawn signed
-  out, and the page arrived at steps in once.
+  out.
 - Focus goes to the new page. A page lands at its top, or where Back left it.
 - A list that reloads keeps its height; Next and Previous show its top.
-- Overlays, toasts and drawers sit on the window, lock the page behind them and move as the design system says.
-- Durations are the design system's motion tokens. Under reduced motion nothing steps.
+- Overlays, toasts and drawers sit on the window, lock the page behind them where they're modal, and move as the motion
+  foundation says.
+- Durations and easings are the motion tokens ([FND-19](11-foundations.md#fnd-19--durations-and-easings-are-tokens-scaled-by-distance)).
 
-**Why.** A page change that blanks the region, redraws the frame or jumps content feels broken even when it's fast.
-Answering at once in the page's own shape is what makes it feel immediate.
+**Why.** A page change that blanks the region, redraws what didn't change or jumps content feels broken even when it's
+fast. Answering at once in the page's own shape is what makes it feel immediate.
 
-**Checked by.** Stylelint (no literal transition time), page-change journeys, review.
+**Checked by.** Stylelint (no literal duration or easing), page-change journeys, review.
 
 ## CMP-18 · A page and its story draw the same components
 
 **Rule.**
 - A page composes the same feature its story draws, with the same components and props, and adds only data loading
-  and actions. The story's outcomes are the page's real calls ([DPR-6](11-design-process.md#dpr-6--a-story-reads-the-mock-live)).
+  and actions. The story's outcomes are the page's real calls ([DPR-6](15-design-process.md#dpr-6--a-story-reads-the-mock-live)).
 - A screen that changes changes its component and its story together, and the change shows both.
-- One end-to-end journey per flow proves the page is wired ([TST-10](12-testing.md#tst-10--end-to-end-journeys)).
+- One end-to-end journey per flow proves the page is wired ([TST-10](16-testing.md#tst-10--end-to-end-journeys)).
 
 **Why.** A story of a copy proves nothing about the page. A story of the page's own components is a design the app
 already is.

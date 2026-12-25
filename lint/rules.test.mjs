@@ -294,7 +294,7 @@ describe("standardsStylelint", () => {
 
         assert.ok(found.includes("color-no-hex"));
         assert.ok(found.includes("declaration-property-unit-disallowed-list"));
-        assert.ok(more.includes("property-disallowed-list"));
+        assert.ok(more.includes("standards/type-scale"));
         assert.ok(more.includes("declaration-no-important"));
     });
 
@@ -309,5 +309,77 @@ describe("standardsStylelint", () => {
 
         assert.ok(found.includes("declaration-property-unit-disallowed-list"));
         assert.ok(found.includes("selector-disallowed-list"));
+    });
+});
+
+describe("standardsStylelint for a built system", () => {
+    const given = {
+        owner: "Owner",
+        designSystem: {
+            name: "Kit",
+            origin: "built",
+            tokenPrefix: "kit-",
+            modes: { density: { attribute: "data-density" }, motion: { attribute: "data-motion", media: { reduced: "(prefers-reduced-motion: reduce)" } } },
+        },
+    };
+
+    /** @returns The rules a stylesheet breaks, under a config. */
+    async function broken(code, config = standardsStylelint(given), codeFilename = "app/components/ui/AppCard.vue") {
+        const result = await stylelint.lint({ code: `<style lang="scss" scoped>\n${code}</style>\n`, config, codeFilename });
+
+        return (result.results[0]?.warnings ?? []).map((warning) => warning.rule);
+    }
+
+    it("accepts semantic and component tokens, a typography token and its tracking, in a UI part too", async () => {
+        const code = ".card {\n    box-shadow: var(--kit-shadow-raised);\n    font: var(--kit-typography-body);\n    letter-spacing: var(--kit-typography-body-letter-spacing);\n    padding: var(--kit-space-inset-card);\n    transition-timing-function: var(--kit-easing-enter);\n    z-index: var(--kit-z-overlay);\n}\n";
+
+        assert.deepEqual(await broken(code), []);
+    });
+
+    it("refuses a primitive, a font token that isn't typography, and literal layers, shadows and easings", async () => {
+        const found = await broken(".card {\n    background: var(--kit-primitive-color-blue-600);\n    box-shadow: 0 1px 2px black;\n    font: var(--kit-font-body);\n    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);\n    z-index: 10;\n}\n");
+
+        assert.ok(found.includes("declaration-property-value-disallowed-list"));
+        assert.ok(found.includes("declaration-property-value-allowed-list"));
+        assert.ok(found.includes("function-disallowed-list"));
+    });
+
+    it("refuses a colour function and a mode's own selector or media query", async () => {
+        const found = await broken("[data-density=\"compact\"] .card {\n    color: oklch(0.5 0.1 30);\n}\n\n@media (prefers-reduced-motion: reduce) {\n    .card {\n        opacity: 1;\n    }\n}\n");
+
+        assert.ok(found.includes("function-disallowed-list"));
+        assert.ok(found.includes("selector-disallowed-list"));
+        assert.ok(found.includes("media-feature-name-disallowed-list"));
+    });
+
+    it("refuses a physical side where right-to-left is in the brief, and only there", async () => {
+        const code = ".card {\n    margin-left: var(--kit-space-gap-item);\n    text-align: left;\n}\n";
+        const rtl = standardsStylelint({ ...given, copy: { rtl: true } });
+
+        assert.deepEqual(await broken(code), []);
+        assert.ok((await broken(code, rtl)).includes("property-disallowed-list"));
+        assert.ok((await broken(code, rtl)).includes("declaration-property-value-disallowed-list"));
+    });
+
+    it("refuses a tag selector in a part, which only the base stylesheet styles", async () => {
+        const found = await broken(".card {\n    color: var(--kit-color-text-body);\n\n    th {\n        padding: var(--kit-space-gap-item);\n    }\n}\n");
+
+        assert.ok(found.includes("selector-max-type"));
+        assert.deepEqual(await broken(".card__cell {\n    padding: var(--kit-space-gap-item);\n}\n"), []);
+    });
+
+    it("leaves a font face's descriptors alone, and holds the same properties in a rule to the scale", async () => {
+        const face = "@font-face {\n    font-display: swap;\n    font-family: \"Body Text\";\n    font-weight: 400;\n    src: url(\"/fonts/text.woff2\") format(\"woff2\");\n}\n";
+        const result = await stylelint.lint({ code: face, config: standardsStylelint(given), codeFilename: "app/assets/fonts.css" });
+        const rule = await broken(".card {\n    font-weight: 700;\n}\n");
+
+        assert.deepEqual((result.results[0]?.warnings ?? []).map((warning) => warning.rule), []);
+        assert.ok(rule.includes("standards/type-scale"));
+    });
+
+    it("leaves the generated tokens alone", async () => {
+        const result = await stylelint.lint({ code: ":root {\n    --kit-a: #fff;\n}\n", config: standardsStylelint(given), codeFilename: "app/assets/generated/tokens.css" });
+
+        assert.equal(result.results[0]?.warnings.length ?? 0, 0);
     });
 });

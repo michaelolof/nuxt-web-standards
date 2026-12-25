@@ -1,4 +1,4 @@
-# 14 · Collaboration
+# 18 · Collaboration
 
 How work goes from a request to Done: who decides what, how work is planned and written up, how it's reported, and the
 owner's standing rules for working with them. They hold for every person, model or agent working on the project, in
@@ -36,7 +36,7 @@ proposals, completion documents, audits, the register, the defects list and the 
 | CO-13 | Only the owner deletes a proposal, plan or completion document; moving or emptying one counts as deleting it. | review |
 | CO-14 | Number every item you report: one count per conversation and per document, never reused, and every mention says what the item is. | review |
 | CO-15 | Clear language, a real example, a code source: short sentences, the main point first, `path:line`, and how far each claim was checked. | review |
-| CO-16 | Do the work yourself: no sub-agent unless the owner asks, and then one at a time, saying why first. | review |
+| CO-16 | Do the work yourself: no sub-agent unless the owner asks, and then one at a time, saying why first. Research's seats are the sub-agents the owner's request for it asks for (RES-8). | review |
 | CO-17 | Every correction becomes a rule in the standard, in the same piece of work, applied everywhere it recurs; a design correction that holds beyond one screen becomes a lesson. | review |
 | CO-18 | End to end means without stopping: every sub-task in one go, the plan and register kept current, stopping only for CO-11 or a decision only the owner can make. | review |
 | CO-19 | Only the owner commits, stages, merges, pushes and makes branches. Never offer to. | review |
@@ -96,7 +96,7 @@ one task or several, and all the work it covers is one **workstream**.
 | Proposal | `documents.plans/<topic>-proposal.html` | A choice that is the owner's (not a design's) must come before a plan | Which option to build |
 | Implementation plan | `documents.plans/<topic>.html` | Before work on a task starts | Whether to start as planned |
 | Completion document | `documents.completions/<topic>.html` | As soon as a workstream reaches Requires approval | Done, more work, a correction, or a revamp |
-| Audit | `documents.audits/<topic>-<date>.html` | When the owner asks what the code does today | Each numbered finding ([IMP-9](13-implementation-and-audits.md#imp-9--an-audit-numbers-every-finding)) |
+| Audit | `documents.audits/<topic>-<date>.html` | When the owner asks what the code does today | Each numbered finding ([IMP-9](17-implementation-and-audits.md#imp-9--an-audit-numbers-every-finding)) |
 | The register | `documents.register` | Always current | What's on it, and every Done |
 | Feature requests for later | `documents.forLater` | When the owner chooses what the source provides over a design, or puts work off | Each request's priority, and when one is built |
 
@@ -268,9 +268,13 @@ the reader: a document for another team is written in that team's terms, without
 
 **Rule.** No sub-agent unless the owner asks, and then one at a time, saying why first. For a big sweep, work through it
 and say plainly what you did and didn't re-read. An old note allowing a helper agent is not permission.
+Research's seats are the sub-agents the owner's request for research asks for: they run through `pnpm research:seat`,
+as many at once as the run calls for, and the ledger names each one
+([RES-8](21-research.md#res-8--one-command-runs-every-seat)).
 
 **Why.** Every agent started reads the work again at its own cost, and hands back a summary. Whoever did the work can
-say what was and wasn't checked.
+say what was and wasn't checked. Research is the exception by design: its seats exist to be separate sessions, and
+the owner chose the cost by asking for it.
 
 **Checked by.** review.
 
@@ -281,9 +285,9 @@ work:
 - one that holds only for this project goes in the project's own rules (`AGENTS.md`, "This project's own rules"), with
   the owner's words and the date as its **Why.**;
 - one that holds for every project goes to this standard, written for a reader who has never seen this project
-  ([ADO-9](16-adoption.md#ado-9--a-rule-that-holds-for-every-project-changes-here));
+  ([ADO-9](20-adoption.md#ado-9--a-rule-that-holds-for-every-project-changes-here));
 - one about a design that holds beyond one screen goes to the standing critic as a lesson
-  ([DPR-12](11-design-process.md#dpr-12--a-correction-made-once-holds-everywhere)).
+  ([DPR-12](15-design-process.md#dpr-12--a-correction-made-once-holds-everywhere)).
 
 **Why.** A correction kept in a conversation is lost with it, and the next author makes the same mistake. A separate log
 of corrections beside the rules only grows, and nobody reads it.
@@ -399,7 +403,7 @@ ones.
 
 **Rule.** The same quality whichever person, model or agent does the work: everything about how work is done lives in
 this standard or the project's own rules, where any of them can read it. An agent's memory may point here, never hold a
-rule of its own ([AGT-7](15-agents.md#agt-7--an-agents-memory-points-to-the-standard)). A rule is never written for
+rule of its own ([AGT-7](19-agents.md#agt-7--an-agents-memory-points-to-the-standard)). A rule is never written for
 something the planned work removes and a check enforces: the code and the check carry it.
 
 **Checked by.** `pnpm standards:check` (the standard is whole and unedited), review.

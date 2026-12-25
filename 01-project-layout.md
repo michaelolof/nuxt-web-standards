@@ -23,6 +23,7 @@ on, and the tools it runs on.
 | LAY-14 | The project runs on pnpm (the version in `packageManager`) and the Node in `.nvmrc`, through the commands in `package.json`, never bare tools, and declares every package the standard's lint loads. | `engine-strict`, `pnpm standards:check` (dependencies), review |
 | LAY-15 | The root `README.md` says how to run, test and deploy; a folder gets a `README.md` only when its name doesn't say its purpose; an expensive-to-reverse decision gets a record in `docs/decisions/`. | review |
 | LAY-16 | Each folder has its own ports, one value each, set in its `.env`; every script and agent reads them from there, and a taken port stops the server instead of moving it. | `.standards/tools/ports.mjs`, review |
+| LAY-17 | Everything generated and not kept (screenshots, browser snapshots, reports, logs, builds, scratch data) goes in `temp/` at the project's root, which git ignores; never in a folder git tracks. | `pnpm standards:check` (temp), agent hooks, review |
 
 ---
 
@@ -35,14 +36,16 @@ on, and the tools it runs on.
 | `app/` | The browser app, also drawn on the server (LAY-2) |
 | `server/` | The server: routes, middleware, plugins, adapters (LAY-5) |
 | `shared/` | What the browser and the server both use: contracts, access, errors, formatters, schemas (LAY-6) |
-| `design/` | Stories of the app's components, the story kit, the design catalogue and the design's records ([DSN-3](10-design.md#dsn-3--designs-live-in-the-app-as-stories)) |
-| `tests/` | Integration, end-to-end and lint tests; unit tests sit beside their code ([TST-9](12-testing.md#tst-9--where-tests-live)) |
+| `design/` | Stories of the app's components, the story kit, the token source (`tokens/`) and the system's records (`system/`), the foundation pages, the pattern catalogue, the system's `DESIGN.md` and the design's records ([DSN-3](14-design.md#dsn-3--designs-live-in-the-app-as-stories), [SYS-7](10-design-system.md#sys-7--tokens-have-one-source-in-the-standard-format)) |
+| `tests/` | Integration, end-to-end and lint tests; unit tests sit beside their code ([TST-9](16-testing.md#tst-9--where-tests-live)) |
 | `scripts/` | The project's own tooling: generators, checks |
 | `docs/` | Guides and decision records |
-| `.standards/` | This standard, at a pinned version ([ADO-1](16-adoption.md#ado-1--add-the-standard-to-a-project)) |
+| `.standards/` | This standard, at a pinned version ([ADO-1](20-adoption.md#ado-1--add-the-standard-to-a-project)) |
+| `.storybook/` | Storybook's config: the stories' folders, the app's aliases, and a preview that loads the app's stylesheets and the modes ([SYS-11](10-design-system.md#sys-11--storybook-is-the-systems-home), [FND-31](11-foundations.md#fnd-31--the-base-stylesheet-starts-every-page-from-the-tokens)) |
 | `contracts/` | Where the server forwards to an upstream API: the upstream's document as copied, and the requirements document generated from the project's contracts ([CON-1](07-contracts.md#con-1--three-layers-and-nothing-else)) |
 | `mocks/` | Where an upstream is mocked: the stand-ins, hosted only in development and staging ([MCK-1](08-mocks.md#mck-1--the-mock-shares-the-nuxt-listener)) |
-| `vendor/` | Where the design system's code is copied in: the pinned copy and what's generated from it ([DSN-2](10-design.md#dsn-2--one-design-system-copied-in-never-edited)) |
+| `vendor/` | Where an adopted design system's code is copied in: the pinned copy and what's generated from it ([SYS-4](10-design-system.md#sys-4--one-design-system-built-or-adopted)) |
+| `temp/` | Everything generated and not kept: screenshots, reports, logs, the built Storybook, a check's record, scratch data. Ignored by git ([LAY-17](#lay-17--throwaway-output-goes-in-temp)) |
 
 Nothing else goes at the root except configuration files (`nuxt.config.ts`, `eslint.config.mjs`,
 `standards.config.mjs` and the like).
@@ -69,7 +72,7 @@ boundary.
 | `app/middleware/` | Route middleware, access only | [CMP-8](04-layers.md#cmp-8--route-middleware-only-checks-access) |
 | `app/plugins/` | What starts with the app: the identity reset, the clock, focus, scroll | |
 | `app/utils/` | Browser-only helpers: the clock, page addresses, storage | LAY-10 |
-| `app/assets/` | The design system's foundations, font faces and the project's colour roles | [DSN-7](10-design.md#dsn-7--styles-are-scoped-scss-on-the-design-systems-tokens) |
+| `app/assets/` | The generated tokens' CSS and SCSS, the base stylesheet, the foundations' stylesheets (font faces, keyframes), and an adopted system's colour roles | [SYS-7](10-design-system.md#sys-7--tokens-have-one-source-in-the-standard-format) |
 
 No other folder is added under `app/components/`.
 
@@ -170,7 +173,7 @@ its own, without auto-imports, catches the leak.
 ## LAY-8 · Generated files
 
 **Rule.**
-- A file made by a generator (contracts, the requirements document, `RULES.md`, the design digest, email templates) is
+- A file made by a generator (contracts, the requirements document, `RULES.md`, the design system's `DESIGN.md`, email templates) is
   committed, and never edited by hand. Its header says what made it.
 - To change one, change its source and run its generator in the same change.
 - Every generator has a `--check` mode, run by `pnpm lint`, that fails when the committed file differs from what it
@@ -247,7 +250,7 @@ tell which is meant.
 - A dependency is pinned to an exact version (`save-exact=true` in `.npmrc`), at least two weeks old when added, under
   a permissive licence (MIT, Apache 2.0, BSD, ISC; anything else needs the owner's approval), and the only library for
   its job. The change names it and says why.
-- No CSS framework, ever ([DSN-7](10-design.md#dsn-7--styles-are-scoped-scss-on-the-design-systems-tokens)).
+- No CSS framework, ever ([SYS-10](10-design-system.md#sys-10--styles-read-tokens-never-values)).
 
 **Why.** Every dependency is code the project now maintains. A brand-new release is where a compromised or broken
 version lands; two weeks lets the ecosystem find it first.
@@ -280,11 +283,11 @@ right column), so there is one way to do each job.
 | Charts | `echarts`, `vue-echarts` | 6.1.0, 8.2.0 | `chart.js`, `apexcharts` |
 | Styles | `sass-embedded` | 1.105.0 | any CSS framework (`tailwindcss`, `bootstrap`, `bulma`, `unocss`) |
 | Lint and format | `eslint`, `@nuxt/eslint`, `@stylistic/eslint-plugin`, `stylelint`, `stylelint-config-standard-scss`, `stylelint-order`, `@stylistic/stylelint-plugin` | 10.11.0, 1.17.0, 5.10.0, 17.15.0, 17.0.0, 8.1.1, 5.3.0 | `prettier` |
-| Types | `typescript`, `vue-tsc` | 6.0.3, 3.3.11 | — |
+| Types | `typescript`, `vue-tsc`, `@types/node` | 6.0.3, 3.3.11, 24.19.4 | — |
 | Unit and integration tests | `vitest`, `@nuxt/test-utils`, `@vue/test-utils`, `@pinia/testing`, `happy-dom` | 4.1.11, 4.3.2, 2.5.1, 2.0.2, 20.14.5 | `jest`, `mocha`, `jsdom` |
 | Browser journeys and looks | `@playwright/test` | 1.63.0 | `cypress`, `puppeteer`, `webdriverio` |
 | Accessibility checks | `axe-core`, `@storybook/addon-a11y` | 4.13.0, 10.6.0 | — |
-| Design workbench | `storybook`, `@storybook/vue3-vite`, `@storybook/addon-docs` | 10.6.0 | — |
+| Design workbench | `storybook`, `@storybook/vue3-vite`, `@storybook/addon-docs`, `vite`, `@vitejs/plugin-vue` | 10.6.0, 10.6.0, 10.6.0, 8.3.1, 6.0.9 | — |
 | Invented data for mocks | `@faker-js/faker` | 10.6.0 | `chance`, `casual` |
 | API docs page | `@scalar/api-reference` | 1.72.1 | `swagger-ui` |
 | Running TypeScript scripts | `tsx` | 4.23.15 | `ts-node` |
@@ -309,7 +312,7 @@ next.
   wiring and `pnpm gate:fast` need (Nuxt's ESLint module, Sass, Vitest, vue-tsc), is the project's own devDependency,
   never reached through another package's hoisting; setup adds any that's missing at the standard's version. Storybook
   and Playwright come with the project's Storybook and journeys, at the versions in LAY-13.
-- The commands every project has, and when each is used, are [AGT-9](15-agents.md#agt-9--the-commands).
+- The commands every project has, and when each is used, are [AGT-9](19-agents.md#agt-9--the-commands).
 
 **Why.** One way to run each check means the hooks, CI and every person get the same answer.
 
@@ -331,11 +334,11 @@ loads), review.
 
 **Rule.**
 - Each working folder (each clone and each worktree) has its own ports, set once in its `.env`: the dev server
-  (`NUXT_PORT`), Storybook (`STORYBOOK_PORT`) and the end-to-end server (`E2E_PORT`), named in
-  `standards.config.mjs`. `.env.example` lists them.
+  (`NUXT_PORT`), Storybook (`STORYBOOK_PORT`), the end-to-end server (`E2E_PORT`) and the visual gate's server
+  (`VISUAL_PORT`), named in `standards.config.mjs`. `.env.example` lists them.
 - Every script reads them the same way: the shell's value, then the folder's `.env`, then the default
   (`.standards/tools/ports.mjs`). The commands that start a server run through `.standards/tools/with-ports.mjs`, which
-  sets the three and puts them in the command. So does every agent.
+  sets the four and puts them in the command. So does every agent.
 - A taken port stops the server with a message naming it. A server with its port set never moves to another, because
   then nothing else can find it.
 
@@ -343,3 +346,27 @@ loads), review.
 same server, and two folders never fight over one port.
 
 **Checked by.** `.standards/tools/ports.mjs`, review.
+
+## LAY-17 · Throwaway output goes in temp/
+
+**Rule.**
+- Everything a person, an agent or a tool generates and doesn't keep goes in `temp/` at the project's root: screenshots,
+  browser snapshots and console logs, audit and visual reports, the built Storybook, a check's record of its rounds,
+  downloaded or scratch data. `.gitignore` lists `/temp/` (`pnpm standards:setup` adds it).
+- Never in a folder git tracks, nor at the root, nor in a tool's own default folder (`test-results/`,
+  `playwright-report/`, `.playwright-mcp/`, `storybook-static/`): every tool the standard ships writes to `temp/`, and
+  Playwright's MCP server saves there.
+- What's kept is kept on purpose, where its job says: visual baselines in `tests/visual/baselines/`, images the app
+  serves in `public/` or `app/assets/`. Another folder that keeps pictures is named in `temp.kept`. An OpenDesign
+  concept shown in Storybook's Explorations sits in `design/explorations/concepts/`, which git ignores, until its
+  direction is built ([DPR-15](15-design-process.md#dpr-15--explorations-are-quick-tests-in-their-own-section)).
+- Delete what you made once it's served its purpose; `temp/` can be emptied at any time and nothing breaks.
+
+**Why.** A screenshot or a report left in a tracked folder is one `git add .` from being committed, and the next person
+can't tell it from the project's own files. One ignored folder for all of it keeps the tree to what's meant to be there.
+
+**Example.** An agent checks a dialog at three widths. Playwright saves `temp/playwright/dialog-390.png`; the story
+audit writes `temp/audit/<run>/report.json`. Neither shows up in `git status`.
+
+**Checked by.** `pnpm standards:check` (temp: `.gitignore` ignores `temp/`, and no throwaway output is tracked), the
+throwaway guard (refuses a screenshot or log written outside `temp/`), the stop hook (lists any left behind), review.

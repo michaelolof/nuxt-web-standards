@@ -1,4 +1,4 @@
-# 12 · Testing
+# 16 · Testing
 
 What the app tests, where each kind of test lives, and how results are reported. Tests cover the app's own
 responsibilities: what the browser shows and does, the server's forwarding and sessions, the contracts and the
@@ -18,7 +18,7 @@ tooling. The upstream owns its rules, and the mock isn't the product.
 | TST-8 | A report names which suites ran, their counts and results, and what didn't run. | review |
 | TST-9 | A unit test sits beside its code as `<file>.test.ts`; integration in `tests/integration/`, journeys in `tests/e2e/`; every check has a case it reports and one it doesn't. | `vitest.config.ts`, `pnpm standards:check` |
 | TST-10 | One end-to-end journey per flow proves its pages are wired, run against a staging build on a port of its own, signing in as a person does. | `pnpm test:e2e`, CI |
-| TST-11 | No coverage or count targets, snapshots or screenshot comparisons. | review |
+| TST-11 | No coverage or count targets and no markup snapshots; screenshots are compared in one place, the visual gate on the built Storybook, never in a behaviour suite. | review, `pnpm test:visual` |
 
 ---
 
@@ -78,7 +78,7 @@ reads as coverage the app doesn't have.
 - The upstream's data in a test comes from the mock ([MCK-11](08-mocks.md#mck-11--stories-and-local-tests-use-the-mocks-data)):
   its seed and builders, never a fixture, recorded answer or inline record of the test's own.
 - An answer a unit test maps is the mock's, read live through the app's own edge, in process, as the stories read it
-  ([DPR-6](11-design-process.md#dpr-6--a-story-reads-the-mock-live)): never a copy kept beside the test.
+  ([DPR-6](15-design-process.md#dpr-6--a-story-reads-the-mock-live)): never a copy kept beside the test.
 - A transport failure, or a refusal whose mapping the test is about, is given by stubbing the adapter or a controlled
   upstream answer in the test, never by teaching the mock to fail.
 - Time comes through a clock (a parameter, or the app's clock), never the wall clock.
@@ -99,7 +99,7 @@ assertions against the current contract; never weaken one to keep a passing coun
 
 **Rule.** Never retry a test into a passing claim, add sleeps, weaken assertions or lengthen timeouts to hide an
 unexplained failure. A flake goes on the defects list with its runs as evidence
-([IMP-12](13-implementation-and-audits.md#imp-12--open-defects-live-in-one-list)) until it's fixed.
+([IMP-12](17-implementation-and-audits.md#imp-12--open-defects-live-in-one-list)) until it's fixed.
 
 **Checked by.** review.
 
@@ -136,14 +136,23 @@ checking a changed version. A failure that isn't yours is proven so: the same sp
   `.nuxt` the dev server uses.
 - "Sign in as" is signing in as a person does: their email, password and second step from the seed.
 - A journey reaches its state by acting from the seed
-  ([DPR-7](11-design-process.md#dpr-7--a-screens-state-is-reached-as-a-person-reaches-it)).
+  ([DPR-7](15-design-process.md#dpr-7--a-screens-state-is-reached-as-a-person-reaches-it)).
 
 **Checked by.** `pnpm test:e2e`, CI (`pnpm gate`).
 
-## TST-11 · No targets, snapshots or screenshot comparisons
+## TST-11 · No targets or markup snapshots; screenshots only in the visual gate
 
-**Rule.** No coverage-percentage or test-count targets, no snapshot tests, no screenshot comparisons in the suites. A
-lower count reached by hiding the same work inside a loop is not simplification. The look of a screen is checked by
-looking and the visible audit ([IMP-10](13-implementation-and-audits.md#imp-10--the-visible-audit)).
+**Rule.**
+- No coverage-percentage or test-count targets, and no snapshot tests of markup or data. A lower count reached by
+  hiding the same work inside a loop is not simplification.
+- Screenshots are compared in one place: the visual gate, on the built Storybook's Foundations, UI, Patterns and Shell
+  stories, in the pinned image ([VIS-5](13-visual-verification.md#vis-5--every-part-pattern-and-shell-story-has-its-baselines)).
+  Never in a unit, integration or end-to-end suite, whose subject is behaviour.
+- The look of a screen is also checked by looking and the visible audit
+  ([IMP-10](17-implementation-and-audits.md#imp-10--the-visible-audit)).
 
-**Checked by.** review.
+**Why.** A markup snapshot fails on every harmless change and is updated without being read; a screenshot inside a
+journey fails on data and timing. Screenshots of deterministic stories, in one pinned image, are where a pixel that
+moved means a design changed.
+
+**Checked by.** review, `pnpm test:visual`.

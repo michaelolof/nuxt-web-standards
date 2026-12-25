@@ -1,0 +1,294 @@
+{
+    "semantic": {
+        "color": {
+            "$type": "color",
+            "$description": "The colour roles, each pointing at a ramp step for this theme (FND-3). Every theme sets every role itself (SYS-9). Keep only the roles the product uses.",
+            "surface": {
+                "page": {
+                    "$value": "TODO",
+                    "$description": "The page's ground"
+                },
+                "raised": {
+                    "$value": "TODO",
+                    "$description": "A surface raised above the page: a card"
+                },
+                "sunken": {
+                    "$value": "TODO",
+                    "$description": "A surface set into the page: a well, a code block"
+                },
+                "overlay": {
+                    "$value": "TODO",
+                    "$description": "A menu's, a popover's, a dialog's ground"
+                },
+                "inverse": {
+                    "$value": "TODO",
+                    "$description": "The opposite ground: a tooltip, a toast"
+                },
+                "selected": {
+                    "$value": "TODO",
+                    "$description": "A selected row's or item's ground"
+                },
+                "hover": {
+                    "$value": "TODO",
+                    "$description": "A row's or item's ground under the pointer"
+                }
+            },
+            "text": {
+                "strong": {
+                    "$value": "TODO",
+                    "$description": "Headings, and a fact's value"
+                },
+                "body": {
+                    "$value": "TODO",
+                    "$description": "Sentences and table cells"
+                },
+                "secondary": {
+                    "$value": "TODO",
+                    "$description": "A label, a hint, a time"
+                },
+                "muted": {
+                    "$value": "TODO",
+                    "$description": "A placeholder, a field's suffix"
+                },
+                "disabled": {
+                    "$value": "TODO",
+                    "$description": "A disabled control's text"
+                },
+                "inverse": {
+                    "$value": "TODO",
+                    "$description": "Text on the inverse surface"
+                },
+                "link": {
+                    "$value": "TODO",
+                    "$description": "A link in text"
+                }
+            },
+            "border": {
+                "default": {
+                    "$value": "TODO",
+                    "$description": "A surface's edge"
+                },
+                "strong": {
+                    "$value": "TODO",
+                    "$description": "An edge that must stand out"
+                },
+                "divider": {
+                    "$value": "TODO",
+                    "$description": "A line between rows or sections"
+                },
+                "control": {
+                    "$value": "TODO",
+                    "$description": "A field's or a checkbox's edge"
+                },
+                "selected": {
+                    "$value": "TODO",
+                    "$description": "A selected item's edge"
+                }
+            },
+            "action": {
+                "primary": {
+                    "background": {
+                        "$root": {
+                            "$value": "TODO",
+                            "$description": "The main action's fill"
+                        },
+                        "hover": {
+                            "$value": "TODO",
+                            "$description": "The main action's fill under the pointer"
+                        },
+                        "pressed": {
+                            "$value": "TODO",
+                            "$description": "The main action's fill while pressed"
+                        },
+                        "disabled": {
+                            "$value": "TODO",
+                            "$description": "The main action's fill when it can't be used"
+                        }
+                    },
+                    "text": {
+                        "$root": {
+                            "$value": "TODO",
+                            "$description": "The main action's label"
+                        },
+                        "disabled": {
+                            "$value": "TODO",
+                            "$description": "The main action's label when it can't be used"
+                        }
+                    },
+                    "border": {
+                        "$root": {
+                            "$value": "TODO",
+                            "$description": "The main action's edge"
+                        }
+                    }
+                },
+                "secondary": {
+                    "background": {
+                        "$root": {
+                            "$value": "TODO",
+                            "$description": "A secondary action's fill"
+                        },
+                        "hover": {
+                            "$value": "TODO",
+                            "$description": "A secondary action's fill under the pointer"
+                        },
+                        "pressed": {
+                            "$value": "TODO",
+                            "$description": "A secondary action's fill while pressed"
+                        },
+                        "disabled": {
+                            "$value": "TODO",
+                            "$description": "A secondary action's fill when it can't be used"
+                        }
+                    },
+                    "text": {
+                        "$root": {
+                            "$value": "TODO",
+                            "$description": "A secondary action's label"
+                        },
+                        "disabled": {
+                            "$value": "TODO",
+                            "$description": "A secondary action's label when it can't be used"
+                        }
+                    },
+                    "border": {
+                        "$root": {
+                            "$value": "TODO",
+                            "$description": "A secondary action's edge"
+                        }
+                    }
+                },
+                "danger": {
+                    "background": {
+                        "$root": {
+                            "$value": "TODO",
+                            "$description": "A destructive action's fill"
+                        },
+                        "hover": {
+                            "$value": "TODO",
+                            "$description": "A destructive action's fill under the pointer"
+                        },
+                        "pressed": {
+                            "$value": "TODO",
+                            "$description": "A destructive action's fill while pressed"
+                        },
+                        "disabled": {
+                            "$value": "TODO",
+                            "$description": "A destructive action's fill when it can't be used"
+                        }
+                    },
+                    "text": {
+                        "$root": {
+                            "$value": "TODO",
+                            "$description": "A destructive action's label"
+                        },
+                        "disabled": {
+                            "$value": "TODO",
+                            "$description": "A destructive action's label when it can't be used"
+                        }
+                    },
+                    "border": {
+                        "$root": {
+                            "$value": "TODO",
+                            "$description": "A destructive action's edge"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "success": {
+                    "text": {
+                        "$value": "TODO",
+                        "$description": "Words that report a success"
+                    },
+                    "background": {
+                        "$value": "TODO",
+                        "$description": "A success notice's or badge's ground"
+                    },
+                    "border": {
+                        "$value": "TODO",
+                        "$description": "A success notice's edge"
+                    },
+                    "solid": {
+                        "$value": "TODO",
+                        "$description": "A success mark: a dot, an icon, a bar"
+                    }
+                },
+                "warning": {
+                    "text": {
+                        "$value": "TODO",
+                        "$description": "Words that warn"
+                    },
+                    "background": {
+                        "$value": "TODO",
+                        "$description": "A warning notice's or badge's ground"
+                    },
+                    "border": {
+                        "$value": "TODO",
+                        "$description": "A warning notice's edge"
+                    },
+                    "solid": {
+                        "$value": "TODO",
+                        "$description": "A warning mark"
+                    }
+                },
+                "danger": {
+                    "text": {
+                        "$value": "TODO",
+                        "$description": "Words that report an error or a danger"
+                    },
+                    "background": {
+                        "$value": "TODO",
+                        "$description": "An error notice's or badge's ground"
+                    },
+                    "border": {
+                        "$value": "TODO",
+                        "$description": "An error notice's and an invalid field's edge"
+                    },
+                    "solid": {
+                        "$value": "TODO",
+                        "$description": "An error mark"
+                    }
+                },
+                "information": {
+                    "text": {
+                        "$value": "TODO",
+                        "$description": "Words that inform"
+                    },
+                    "background": {
+                        "$value": "TODO",
+                        "$description": "An information notice's or badge's ground"
+                    },
+                    "border": {
+                        "$value": "TODO",
+                        "$description": "An information notice's edge"
+                    },
+                    "solid": {
+                        "$value": "TODO",
+                        "$description": "An information mark"
+                    }
+                }
+            },
+            "focus": {
+                "indicator": {
+                    "$value": "TODO",
+                    "$description": "The focus indicator: 3:1 against every surface it can land on (FND-27)"
+                }
+            },
+            "shadow": {
+                "key": {
+                    "$value": "TODO",
+                    "$description": "The key shadow's colour, from the one light source (FND-16)"
+                },
+                "ambient": {
+                    "$value": "TODO",
+                    "$description": "The soft ambient shadow's colour"
+                }
+            },
+            "scrim": {
+                "$value": "TODO",
+                "$description": "A modal's scrim, its colour and opacity"
+            }
+        }
+    }
+}

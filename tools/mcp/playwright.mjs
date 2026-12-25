@@ -1,16 +1,16 @@
 // Playwright's MCP server (AGT-2, DPR-10): the browser an agent looks at a story with. Its version is pinned here, once
-// (LAY-12). Screenshots go to the system's temporary folder, never the repository, and every session starts from an
-// empty browser profile, so one story's storage never reaches the next.
+// (LAY-12). Its screenshots, snapshots and logs go to temp/playwright at the project's root (LAY-17), never a folder git
+// tracks, and every session starts from an empty browser profile, so one story's storage never reaches the next.
 import { spawn } from "node:child_process";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
+import { projectRoot } from "../config.mjs";
 import { invokedDirectly } from "../invoked.mjs";
+import { tempPath } from "../temp.mjs";
 
 export const playwrightMcpVersion = "0.0.86";
 
 /** @returns The arguments npx starts Playwright's MCP server with. */
-export function playwrightArgs(output = join(tmpdir(), "standards-playwright-mcp")) {
+export function playwrightArgs(output = tempPath(projectRoot(), "playwright")) {
     return ["--yes", `@playwright/mcp@${playwrightMcpVersion}`, "--isolated", "--viewport-size", "1440,900", "--output-dir", output];
 }
 

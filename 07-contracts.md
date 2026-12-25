@@ -193,7 +193,7 @@ it's available comes from the operation's real answer, never a flag.
 - **Written for the upstream.** It says what goes wrong without it, what it solves, and what the upstream should
   provide in its own terms (its records, fields and conventions), with "Done when" lines, then questions and risks. The
   project's internals (its files, functions and how it maps answers) stay out; one sentence on the effect is enough.
-  Questions are never about how the upstream is built ([CO-23](14-collaboration.md#co-23--concerns-are-about-product-and-the-experience)).
+  Questions are never about how the upstream is built ([CO-23](18-collaboration.md#co-23--concerns-are-about-product-and-the-experience)).
 
 **Why.** Requirements drawn as generated endpoints cause back and forth: the upstream's team designs its own API and
 needs to know what each screen renders and does. Asking before using what already exists asks for things it has.

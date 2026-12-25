@@ -1,0 +1,31 @@
+/* Research's wireframes (RES-5): grey boxes, a system font and real words. The words, the order and the parts are
+   meant; the look isn't, and the design step owns it. */
+.wf{border:1px solid #c9ced3;border-radius:8px;overflow:hidden;background:#fff;color:#2b3035;font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wf-bar{height:28px;background:#e4e7ea;display:flex;align-items:center;padding:0 12px;gap:10px;font-size:12px;color:#5c646b}
+.wf-bar .wf-search{margin-left:auto;background:#fff;border:1px solid #c9ced3;border-radius:5px;padding:1px 10px;width:220px;font-size:11.5px}
+.wf-body{display:grid;grid-template-columns:160px minmax(0,1fr)}
+.wf-side{background:#f3f4f5;border-right:1px solid #d9dde1;padding:10px 8px;font-size:12.5px}
+.wf-side .wf-item{padding:4px 8px;border-radius:5px}
+.wf-side .wf-on{background:#dfe2e5}
+.wf-main{padding:14px 16px;min-width:0}
+.wf-head{display:flex;align-items:center;gap:8px}
+.wf-title{font-size:17px;font-weight:600}
+.wf-soft{color:#6b737a;font-size:12.5px}
+.wf-head .wf-end{margin-left:auto}
+.wf-btn{display:inline-block;border:1px solid #b9bfc5;border-radius:5px;padding:3px 10px;font-size:12.5px;background:#fff;white-space:nowrap}
+.wf-btn.wf-main-action{background:#4a5157;border-color:#4a5157;color:#fff}
+.wf-tabs{display:flex;gap:18px;border-bottom:1px solid #d9dde1;margin:12px 0 10px;font-size:12.5px}
+.wf-tabs > span{padding:6px 0;color:#6b737a}
+.wf-tabs > span.wf-on{color:#2b3035;box-shadow:inset 0 -2px 0 #4a5157}
+.wf-card{border:1px solid #d9dde1;border-radius:6px;background:#fff;margin:8px 0}
+.wf-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) 90px;gap:10px;padding:7px 12px;border-top:1px solid #e4e7ea;align-items:center}
+.wf-row:first-child{border-top:0}
+.wf-row.wf-labels{background:#f3f4f5;font-size:11px;color:#6b737a;text-transform:uppercase;letter-spacing:.04em}
+.wf-box{background:#eceef0;border-radius:4px;height:12px}
+.wf-panel{width:340px;max-width:100%;border:1px solid #c9ced3;border-radius:8px;background:#fff;padding:12px 14px}
+.wf-field{margin:8px 0}
+.wf-field label{display:block;font-size:12px;color:#5c646b;margin-bottom:3px}
+.wf-input{border:1px solid #b9bfc5;border-radius:5px;padding:5px 8px;background:#fff;min-height:28px}
+.wf-note{border-left:3px solid #9aa1a8;background:#f3f4f5;padding:6px 10px;margin:8px 0;font-size:12.5px}
+.wf-new{outline:2px dashed #6b737a;outline-offset:2px}
+@media (max-width:720px){.wf-body{grid-template-columns:1fr}.wf-side{display:none}.wf-row{grid-template-columns:minmax(0,1fr) 80px}.wf-row > :nth-child(2),.wf-row > :nth-child(3){display:none}}

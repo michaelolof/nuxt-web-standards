@@ -1,5 +1,6 @@
-// A folder's own ports (LAY-16, AGT-6): each folder's NUXT_PORT, STORYBOOK_PORT and E2E_PORT come from the shell, then
-// its own .env, else from standards.config.mjs, so worktrees run side by side. And a free port for a session's own server.
+// A folder's own ports (LAY-16, AGT-6): each folder's NUXT_PORT, STORYBOOK_PORT, E2E_PORT and VISUAL_PORT come from the
+// shell, then its own .env, else from standards.config.mjs, so worktrees run side by side. And a free port for a session's
+// own server.
 //
 //   node .standards/tools/ports.mjs            print this folder's ports
 //   node .standards/tools/ports.mjs free       print a port nothing answers on, and no folder's default uses
@@ -31,16 +32,18 @@ export function folderSetting(root, name) {
     return found?.[1]?.trim();
 }
 
-/** @returns The folder's three ports: its .env over the config's defaults. */
+/** @returns The folder's four ports: its .env over the config's defaults. */
 export function portsOf(root, config) {
     const nuxt = folderSetting(root, "NUXT_PORT") ?? String(config.ports.nuxt);
     const storybook = folderSetting(root, "STORYBOOK_PORT") ?? String(config.ports.storybook);
     const e2e = folderSetting(root, "E2E_PORT") ?? String(config.ports.e2e);
+    const visual = folderSetting(root, "VISUAL_PORT") ?? String(config.ports.visual);
 
     return {
         nuxt: Number(nuxt),
         storybook: Number(storybook),
         e2e: Number(e2e),
+        visual: Number(visual),
     };
 }
 
@@ -77,7 +80,7 @@ async function main() {
     const ports = portsOf(root, config);
 
     if (process.argv[2] === "free") {
-        const taken = [ports.nuxt, ports.storybook, ports.e2e];
+        const taken = [ports.nuxt, ports.storybook, ports.e2e, ports.visual];
         const port = await freePort(taken);
 
         process.stdout.write(`${String(port)}\n`);
@@ -85,7 +88,7 @@ async function main() {
         return;
     }
 
-    process.stdout.write(`NUXT_PORT=${String(ports.nuxt)}\nSTORYBOOK_PORT=${String(ports.storybook)}\nE2E_PORT=${String(ports.e2e)}\n`);
+    process.stdout.write(`NUXT_PORT=${String(ports.nuxt)}\nSTORYBOOK_PORT=${String(ports.storybook)}\nE2E_PORT=${String(ports.e2e)}\nVISUAL_PORT=${String(ports.visual)}\n`);
 }
 
 if (invokedDirectly(import.meta.url)) {

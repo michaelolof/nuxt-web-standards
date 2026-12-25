@@ -1,0 +1,5 @@
+{
+    "component": {
+        "$description": "A part's own values, named for the part (SYS-6): only where it must differ from the semantic token, or a mode must reach it alone. Each points at a semantic or component token, never a primitive."
+    }
+}

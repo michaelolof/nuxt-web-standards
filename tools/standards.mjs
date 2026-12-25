@@ -28,13 +28,18 @@ export const prefixes = {
     "07": "CON",
     "08": "MCK",
     "09": "SEC",
-    "10": "DSN",
-    "11": "DPR",
-    "12": "TST",
-    "13": "IMP",
-    "14": "CO",
-    "15": "AGT",
-    "16": "ADO",
+    "10": "SYS",
+    "11": "FND",
+    "12": "PRT",
+    "13": "VIS",
+    "14": "DSN",
+    "15": "DPR",
+    "16": "TST",
+    "17": "IMP",
+    "18": "CO",
+    "19": "AGT",
+    "20": "ADO",
+    "21": "RES",
 };
 
 /** The longest a rule's one-liner may be, in words. */
@@ -48,7 +53,7 @@ const storySigns = [
 ];
 
 /** Files and folders the manifest leaves out. */
-const unhashed = new Set([".git", "node_modules", ".cache", "MANIFEST.json", ".DS_Store"]);
+const unhashed = new Set([".git", "node_modules", ".cache", "temp", "MANIFEST.json", ".DS_Store"]);
 
 /** @returns A heading's anchor, as GitHub makes it. */
 export function slugOf(heading) {

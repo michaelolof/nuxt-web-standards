@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 
 /** Where each session's record is kept, inside the folder it works in. */
-export const harnessFolder = ".cache/harness";
+export const harnessFolder = "temp/harness";
 
 /** The OpenDesign desktop app: its runtime, its craft rules and its skills. Another place can be given in OPEN_DESIGN_APP. */
 export const openDesignApp = process.env.OPEN_DESIGN_APP ?? "/Applications/Open Design.app";

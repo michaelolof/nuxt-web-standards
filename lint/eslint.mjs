@@ -229,6 +229,8 @@ export function standardsEslint(given = {}) {
             name: "standards/ignores",
             ignores: [
                 ".standards/**",
+                ".cache/**",
+                "temp/**",
                 `${source}/**`,
                 "**/generated/**",
                 "shared/api/upstream/**",

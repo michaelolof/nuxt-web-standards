@@ -42,7 +42,7 @@ there.
 - `pnpm dev` with no upstream URL set (in the shell or the folder's `.env`) hands over to `pnpm dev:mocks`, so a fresh
   clone opens a working app, never a configuration error on every page. With one set, it runs against that upstream.
 - Storybook's dev server also runs the mock in-process, for its stories only, with no port or process of its own
-  ([DPR-6](11-design-process.md#dpr-6--a-story-reads-the-mock-live)).
+  ([DPR-6](15-design-process.md#dpr-6--a-story-reads-the-mock-live)).
 - Switching between the mock and the real upstream is configuration (the upstream's URL), never code.
 
 **Why.** A separate mock server is one more process to start, one more port to find, and one more thing that's down
@@ -130,7 +130,7 @@ isn't implemented answers `501`, naming it.
 - It keeps the consistency the upstream keeps: a customer's records agree on every screen (MCK-13). Its assumptions
   about the upstream are listed in `mocks/README.md`.
 - Mock figures and mock behaviour are never a concern for the owner
-  ([CO-23](14-collaboration.md#co-23--concerns-are-about-product-and-the-experience)).
+  ([CO-23](18-collaboration.md#co-23--concerns-are-about-product-and-the-experience)).
 
 **Checked by.** review.
 
@@ -141,7 +141,7 @@ isn't implemented answers `501`, naming it.
   recognise it (a mock-only administrator, a dev-only role, a cookie or header that sets a state, a frame scenario),
   it's out.
 - A screen's state is reached as a person reaches it, or drawn by its story
-  ([DPR-7](11-design-process.md#dpr-7--a-screens-state-is-reached-as-a-person-reaches-it)).
+  ([DPR-7](15-design-process.md#dpr-7--a-screens-state-is-reached-as-a-person-reaches-it)).
 
 **Why.** Code that recognises the mock is an abstraction leak: it ships, and it behaves differently against the real
 upstream.
@@ -162,7 +162,7 @@ upstream.
   | A design story | its own copy, per sign-in (`per-sign-in`, set by Storybook's server) | the seed alone |
   | A unit or integration test | its own copy, per sign-in (`per-sign-in`, in `.env.test`) | the seed alone |
   | An end-to-end journey | its own copy, per sign-in (`per-sign-in-journeys`, set by the journeys' setup) | the seed, then the journeys' records |
-  | A walk that changes shared data: an audit, a walkthrough rehearsed | your own staging build's one copy, on a port of your own ([IMP-11](13-implementation-and-audits.md#imp-11--behaviour-audits-on-a-running-app)) | the seed, then the walkthrough's records |
+  | A walk that changes shared data: an audit, a walkthrough rehearsed | your own staging build's one copy, on a port of your own ([IMP-11](17-implementation-and-audits.md#imp-11--behaviour-audits-on-a-running-app)) | the seed, then the walkthrough's records |
 
 - Everyone signed in to one running mock works on one copy, so what one person asks, another can approve. The first
   call after a start or a reset builds it.
@@ -179,7 +179,7 @@ upstream.
   fail, and starts again. The app never learns the desk exists (MCK-9).
 - A reset (`POST /__mocks/<upstream>/reset`, or the desk's Start again) puts every record back and signs everyone out.
   It doesn't reload changed modules: those need the dev server restarted. Resetting wipes what someone did in their
-  running mock: ask them first ([CO-20](14-collaboration.md#co-20--hands-off-what-you-didnt-start)).
+  running mock: ask them first ([CO-20](18-collaboration.md#co-20--hands-off-what-you-didnt-start)).
 - Records are dated by the mock's own clock; sign-in, tokens and links by the real one.
 
 **Why.** A flow that needs two people can be shown only when they share the data. Stories and tests that share it see
@@ -197,10 +197,10 @@ ESLint bars `Date.now()` in the mock's routes and dataset.
 
   | Where | How it reads the mock |
   | --- | --- |
-  | A design story | Storybook's in-process mock, through the app's own queries ([DPR-6](11-design-process.md#dpr-6--a-story-reads-the-mock-live)) |
-  | A unit test that maps the upstream's answers | the mock's answers through a test helper ([TST-5](12-testing.md#tst-5--the-upstreams-data-is-the-mocks)) |
+  | A design story | Storybook's in-process mock, through the app's own queries ([DPR-6](15-design-process.md#dpr-6--a-story-reads-the-mock-live)) |
+  | A unit test that maps the upstream's answers | the mock's answers through a test helper ([TST-5](16-testing.md#tst-5--the-upstreams-data-is-the-mocks)) |
   | An integration test | the app's server against a fresh mock |
-  | An end-to-end journey | a staging build, whose mock shares its listener ([TST-10](12-testing.md#tst-10--end-to-end-journeys)) |
+  | An end-to-end journey | a staging build, whose mock shares its listener ([TST-10](16-testing.md#tst-10--end-to-end-journeys)) |
 
 - A story or test holds none of the upstream's data itself: no hand-written or recorded answer, fixture file, copied
   payload or inline record shaped like the upstream's.

@@ -15,6 +15,7 @@ import { loadConfig, projectRoot } from "./config.mjs";
 import { coreCrafts, craftFolder, hasCreatorSkill, openDesignToolRefusal, readOnlyOpenDesignTools } from "./harness-record.mjs";
 import { invokedDirectly } from "./invoked.mjs";
 import { portsOf } from "./ports.mjs";
+import { workRefusal } from "./work.mjs";
 
 const standardUrl = new URL("..", import.meta.url);
 const standardRoot = fileURLToPath(standardUrl);
@@ -287,7 +288,7 @@ export function ranWhole(call, step) {
 const storyFrame = /\/iframe\.html\?[^\s]*\bid=/u;
 const openStep = /design(?:-harness\.mjs|:harness)\s+open\b/u;
 const lookStep = /design(?:-harness\.mjs|:harness)\s+look\b/u;
-const auditStep = /audit(?::stories|-stories\.mjs)\b[^\n]*--filter/u;
+const auditStep = /audit(?::stories|-stories\.mjs)\b[^\n]*--(?:filter|changed)\b/u;
 const gateStep = /\bgate:fast\b/u;
 
 /** @returns What the session still has to do to open the harness, in this context: empty when it's open. */
@@ -364,7 +365,7 @@ export function missingToHandOver(calls, kind, project) {
     }
 
     if (!after.some((call) => ranWhole(call, auditStep))) {
-        missing.push("Audit the changed stories: `pnpm audit:stories --filter <story id>`, passing");
+        missing.push("Audit the changed stories: `pnpm audit:stories --changed` (or `--filter <story id>`), passing");
     }
 
     if (!after.some((call) => ranWhole(call, gateStep))) {
@@ -575,6 +576,15 @@ async function look(args, root, config) {
         return;
     }
 
+    const waiting = workRefusal(root);
+
+    if (waiting !== undefined) {
+        process.stderr.write(`${waiting}\n`);
+        process.exitCode = 1;
+
+        return;
+    }
+
     const require = createRequire(join(root, "package.json"));
     const { chromium } = require("@playwright/test");
     const browser = await chromium.launch();
@@ -582,7 +592,7 @@ async function look(args, root, config) {
 
     try {
         for (const id of ids) {
-            const folder = join(root, ".cache/look", id);
+            const folder = join(root, "temp/look", id);
             const errors = [];
             const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
             const page = await context.newPage();
@@ -701,7 +711,8 @@ export function guardDecision(input, project, calls, installed = existsSync(craf
     }
 
     const designed = project.designed === true || lastDesignChange(calls, project) >= 0;
-    const missing = designed ? [...opening(calls), ...missingToHandOver(calls, kind, project)] : [];
+    const waiting = project.root === undefined ? undefined : workRefusal(project.root);
+    const missing = [...(designed ? [...opening(calls), ...missingToHandOver(calls, kind, project)] : []), ...(waiting === undefined ? [] : [waiting])];
     const handOvers = {
         completion: "writing a design's completion document",
         status: "setting a design's status to Requires approval",
@@ -731,7 +742,7 @@ async function guard(root) {
     const input = JSON.parse(stdin);
     const transcript = input.transcript_path ?? "";
     const calls = transcript === "" ? [] : callsOf(transcript);
-    const sessions = join(root, ".cache/harness/designed");
+    const sessions = join(root, "temp/harness/designed");
     const marker = join(sessions, String(input.session_id ?? "unknown").replace(/[^\w-]/gu, "_"));
     const project = {
         root,

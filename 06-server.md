@@ -180,6 +180,6 @@ without migrations.
 **Rule.**
 - The upstream sends every email; its mock keeps what it "sent" for developers and tests.
 - The project designs the templates. Each template is generated from the same copy and layout its stories draw, never
-  written or edited by hand ([DSN-19](10-design.md#dsn-19--emails-are-designed-like-screens)).
+  written or edited by hand ([PRT-12](12-parts-and-patterns.md#prt-12--every-surface-the-product-sends-uses-the-system)).
 
 **Checked by.** the templates' generator `--check` in `pnpm lint`.

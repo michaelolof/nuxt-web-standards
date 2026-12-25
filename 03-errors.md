@@ -125,7 +125,7 @@ reason a change was refused is the source's to give, and rewording it loses what
 ## ERR-7 · Messages are interface copy
 
 **Rule.** A message is short, plain and safe to show: never internal details, a stack trace, another service's raw
-message, or the name of an internal system ([DSN-15](10-design.md#dsn-15--interface-copy)). The request id is always
+message, or the name of an internal system ([DSN-12](14-design.md#dsn-12--interface-copy-speaks-in-the-systems-voice)). The request id is always
 shown, so support can trace it. When a next step is known, the message says it, never "Something went wrong".
 
 **Checked by.** review.

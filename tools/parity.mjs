@@ -1,4 +1,4 @@
-// `pnpm design:parity` (CMP-3, DSN-5): each part of the UI layer against the design system's own part it draws. Its
+// `pnpm design:parity` (CMP-3, DSN-4): each part of the UI layer against the design system's own part it draws. Its
 // props, events and slots follow that part's; a part with no counterpart, or a difference, is a departure recorded in
 // the departures file with the part's path, or it fails.
 import { existsSync, readFileSync } from "node:fs";

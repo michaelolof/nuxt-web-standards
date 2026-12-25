@@ -1,21 +1,59 @@
-# The gate (ADO-7, AGT-4): `pnpm gate` on every pull request and every push to the main branch.
+# The gate (ADO-7, AGT-4): `pnpm gate` on every pull request and every push to the main branch, in the Playwright image
+# pinned to the project's @playwright/test (VIS-6), so the visual gate's baselines match where they were made. The visual
+# gate compares the stories the change touched (IMP-18); every story only in a run started by hand with the owner's
+# words (Actions › gate › Run workflow).
 name: gate
 
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      every_story:
+        description: Compare every story with its baseline, not only the ones a change touched
+        type: boolean
+        default: false
+      because:
+        description: The owner's words asking for every story
+        type: string
+        default: ""
 
 jobs:
-  gate:
+  image:
     runs-on: ubuntu-latest
+    outputs:
+      playwright: ${{ steps.read.outputs.playwright }}
     steps:
       - uses: actions/checkout@v4
+      - id: read
+        run: echo "playwright=$(node -p "require('./package.json').devDependencies['@playwright/test']")" >> "$GITHUB_OUTPUT"
+
+  gate:
+    needs: image
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.image.outputs.playwright }}-noble
+      options: --ipc=host
+    env:
+      VISUAL_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before || 'HEAD' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm gate
+      - if: github.event_name == 'workflow_dispatch' && inputs.every_story
+        env:
+          BECAUSE: ${{ inputs.because }}
+        run: pnpm test:visual --all --because "$BECAUSE"
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-report
+          path: temp/visual/

@@ -1,4 +1,4 @@
-// `pnpm inventory <words>` (DSN-5, DPR-4): finds an existing part, pattern or component before anything new is built.
+// `pnpm inventory <words>` (DSN-4, DPR-4): finds an existing part, pattern or component before anything new is built.
 // It reads the project's components and features, the pattern catalogue's mapping and the design system's own parts,
 // and ranks each by how many of the words its name and its first comment hold.
 import { readFileSync } from "node:fs";

@@ -61,7 +61,7 @@ it. A role compared in a screen breaks the day a custom role exists.
 - A page shows only the parts whose reads the person may make: a tab the source would refuse isn't drawn, and the page
   opens on the first part they can read.
 - A permission listed as an item (a role's access, a member's access) is the source's own name and description, word
-  for word ([DSN-15](10-design.md#dsn-15--interface-copy)).
+  for word ([DSN-12](14-design.md#dsn-12--interface-copy-speaks-in-the-systems-voice)).
 
 **Why.** A design's role table and the source's answer disagree the moment either changes. One source for access means
 the screen never offers what the call will refuse.

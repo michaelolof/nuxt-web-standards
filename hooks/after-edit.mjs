@@ -23,7 +23,7 @@ function toolSays(name, args) {
 const input = JSON.parse(readFileSync(0, "utf8"));
 const file = input.tool_input?.file_path ?? "";
 const path = relative(root, file);
-const checked = path !== "" && !path.startsWith("..") && !/(^|\/)(node_modules|\.nuxt|\.output|\.cache|\.standards|vendor)\//u.test(path);
+const checked = path !== "" && !path.startsWith("..") && !/(^|\/)(node_modules|\.nuxt|\.output|\.cache|temp|\.standards|vendor)\//u.test(path);
 const findings = [];
 
 if (checked && /\.(vue|ts|mts|mjs|js)$/u.test(path)) {

@@ -8,7 +8,7 @@ is what a reader needs to understand the code without asking.
 | ID | Rule | Enforced by |
 | --- | --- | --- |
 | STY-1 | ESLint (with Stylistic) and Stylelint format everything: 4 spaces, double quotes, semicolons, trailing commas on multi-line lists, 120 columns, LF, and no final newline in JavaScript, TypeScript and Vue files. No Prettier. | ESLint, Stylelint, EditorConfig |
-| STY-2 | TypeScript is strict, with `exactOptionalPropertyTypes` and `noUncheckedIndexedAccess`: no `any`, no `as` but `as const`, no `!`, no `enum`, `type` rather than `interface`, and every type derived from its source. | typecheck, type-aware ESLint |
+| STY-2 | TypeScript is strict, with `exactOptionalPropertyTypes` and `noUncheckedIndexedAccess`: no `any`, no `as` but `as const`, no `!`, no `enum`, `type` rather than `interface`, and every type derived from its source. | typecheck, `pnpm standards:check`, type-aware ESLint |
 | STY-3 | Name values; don't nest them: a call's result, or an object built for a call, is named in a `const` before it's passed on. An arrow's expression body is for one simple thing. | `standards/no-nested-calls` |
 | STY-4 | An object with three or more properties, and a chain of three or more calls, puts each on its own line. | `standards/object-per-line`, `standards/chain-per-line` |
 | STY-5 | A function's signature stays on one line within 120 columns; when it doesn't fit, shorten it. | `@stylistic/max-len`, `standards/one-line-signature` |
@@ -52,6 +52,9 @@ config loads its ESLint module with its formatting off).
 **Rule.**
 - `strict`, `exactOptionalPropertyTypes` and `noUncheckedIndexedAccess` are on everywhere. `list[0]` may be
   `undefined`: check it. An optional property is present with a value or absent, never set to `undefined`.
+- The typecheck reads the design's code too, which Nuxt's own configs leave out: `nuxt.config.ts` adds `design/` and
+  `.storybook/preview.ts` to the browser's context (`typescript.tsConfig.include`), and `.storybook/main.ts` and the
+  visual gate's files to Node's (`typescript.nodeTsConfig.include`).
 - No `any` (use `unknown` and narrow it), no `as` casts except `as const`, no `as unknown as`, no non-null `!`.
 - `type`, never `interface`. Unions of string literals, never `enum`.
 - `import type` for imports used only as types.
@@ -70,7 +73,8 @@ export type OrderRecord = NonNullable<ContractResult<typeof GET_ORDER>>;
 **Why.** A cast or a hand-written copy of a shape is a claim the compiler can't check. When the source changes, the
 copy keeps compiling and lies.
 
-**Checked by.** `pnpm typecheck`; type-aware ESLint (`no-explicit-any`, `consistent-type-assertions`,
+**Checked by.** `pnpm typecheck`; `pnpm standards:check` (the typecheck reads each of those that exists); type-aware
+ESLint (`no-explicit-any`, `consistent-type-assertions`,
 `no-non-null-assertion`, `consistent-type-definitions`, `consistent-type-imports`, the `no-unsafe-*` rules,
 `no-floating-promises`, `switch-exhaustiveness-check`).
 

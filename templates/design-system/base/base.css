@@ -1,0 +1,51 @@
+/* The page's defaults (FND-31): what every element starts from, read from the semantic tokens. The browser's own
+   sizes and margins are values no token holds, so headings, paragraphs, lists and form controls start from the
+   body's. */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    text-size-adjust: 100%;
+}
+
+body {
+    background: var(--{{prefix}}color-surface-page);
+    color: var(--{{prefix}}color-text-body);
+    font: var(--{{prefix}}typography-body);
+    letter-spacing: var(--{{prefix}}typography-body-letter-spacing);
+    margin: 0;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p,
+ul,
+ol,
+dl,
+dd,
+figure,
+blockquote {
+    font: inherit;
+    margin: 0;
+}
+
+button,
+input,
+select,
+textarea {
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+}
+
+:focus-visible {
+    outline: var(--{{prefix}}size-focus-width) solid var(--{{prefix}}color-focus-indicator);
+    outline-offset: var(--{{prefix}}size-focus-offset);
+}

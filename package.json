@@ -1,6 +1,6 @@
 {
   "name": "nuxt-web-standards",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "A standard for Nuxt web apps: the rules, the checks that hold them, the agent wiring and the design harness.",
   "homepage": "https://github.com/michaelolof/nuxt-web-standards",

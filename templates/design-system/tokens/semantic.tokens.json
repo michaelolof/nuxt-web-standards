@@ -1,0 +1,350 @@
+{
+    "semantic": {
+        "$description": "Each token a job, named for what it does and pointing at a primitive or another semantic token (SYS-6). Keep only the jobs the product has; add one with its job. Colours are set by each theme, durations by each motion context.",
+        "typography": {
+            "$type": "typography",
+            "$description": "The type scale: one token for each job text does, each its family, size, weight, line height and tracking (FND-8). Jobs that share a size point at the same primitives.",
+            "title": {
+                "page": {
+                    "$value": "TODO",
+                    "$description": "A page's title"
+                }
+            },
+            "heading": {
+                "section": {
+                    "$value": "TODO",
+                    "$description": "A section's heading"
+                },
+                "card": {
+                    "$value": "TODO",
+                    "$description": "A card's heading, and a sheet's or dialog's title"
+                }
+            },
+            "body": {
+                "$value": "TODO",
+                "$description": "Sentences, and a table's cells"
+            },
+            "label": {
+                "$value": "TODO",
+                "$description": "A field's label, and a fact's label"
+            },
+            "value": {
+                "$value": "TODO",
+                "$description": "A fact's value"
+            },
+            "action": {
+                "$value": "TODO",
+                "$description": "A button's label, and a tab's"
+            },
+            "caption": {
+                "$value": "TODO",
+                "$description": "A caption, a time, a table's head"
+            },
+            "code": {
+                "$value": "TODO",
+                "$description": "Code and identifiers"
+            },
+            "figure": {
+                "$value": "TODO",
+                "$description": "The figure that leads a page or a card"
+            }
+        },
+        "space": {
+            "$type": "dimension",
+            "$description": "Space by job, from the base unit's steps; a gap between groups is larger than a gap inside one (FND-11).",
+            "inset": {
+                "control": {
+                    "$value": "TODO",
+                    "$description": "A control's padding"
+                },
+                "card": {
+                    "$value": "TODO",
+                    "$description": "A card's padding"
+                },
+                "dialog": {
+                    "$value": "TODO",
+                    "$description": "A dialog's and a sheet's padding"
+                },
+                "page": {
+                    "$value": "TODO",
+                    "$description": "A page's margin"
+                }
+            },
+            "gap": {
+                "item": {
+                    "$value": "TODO",
+                    "$description": "Between the items of a group"
+                },
+                "group": {
+                    "$value": "TODO",
+                    "$description": "Between groups"
+                },
+                "section": {
+                    "$value": "TODO",
+                    "$description": "Between a page's sections"
+                },
+                "field": {
+                    "$value": "TODO",
+                    "$description": "Between a label and its field"
+                }
+            }
+        },
+        "size": {
+            "$type": "dimension",
+            "$description": "Sizes by job (FND-12).",
+            "control": {
+                "small": {
+                    "$value": "TODO",
+                    "$description": "The height of every small control: fields, selects and buttons line up"
+                },
+                "medium": {
+                    "$value": "TODO",
+                    "$description": "The height of every medium control"
+                },
+                "large": {
+                    "$value": "TODO",
+                    "$description": "The height of every large control"
+                }
+            },
+            "target": {
+                "minimum": {
+                    "$value": "TODO",
+                    "$description": "The smallest pointer target: at least 24 CSS px (WCAG 2.2 2.5.8)"
+                },
+                "touch": {
+                    "$value": "TODO",
+                    "$description": "The touch target the brief sets"
+                }
+            },
+            "icon": {
+                "small": {
+                    "$value": "TODO",
+                    "$description": "An icon in a small control, or beside the smallest text"
+                },
+                "medium": {
+                    "$value": "TODO",
+                    "$description": "An icon in a medium control, or beside body text"
+                },
+                "large": {
+                    "$value": "TODO",
+                    "$description": "An icon in a large control, or beside a heading"
+                }
+            },
+            "border": {
+                "hairline": {
+                    "$value": "TODO",
+                    "$description": "A divider's and a surface's edge"
+                },
+                "control": {
+                    "$value": "TODO",
+                    "$description": "A control's edge"
+                },
+                "selected": {
+                    "$value": "TODO",
+                    "$description": "A selected or focused edge"
+                }
+            },
+            "focus": {
+                "width": {
+                    "$value": "TODO",
+                    "$description": "The focus indicator's width: at least 2 CSS px (FND-27)"
+                },
+                "offset": {
+                    "$value": "TODO",
+                    "$description": "The gap between a part and its focus indicator"
+                }
+            }
+        },
+        "radius": {
+            "$type": "dimension",
+            "$description": "A corner for each job; a nested corner is its container's less the gap between them (FND-15).",
+            "control": {
+                "$value": "TODO",
+                "$description": "A control's corner"
+            },
+            "card": {
+                "$value": "TODO",
+                "$description": "A card's corner"
+            },
+            "dialog": {
+                "$value": "TODO",
+                "$description": "A sheet's and a dialog's corner"
+            },
+            "pill": {
+                "$value": "TODO",
+                "$description": "A fully rounded end"
+            }
+        },
+        "shadow": {
+            "$type": "shadow",
+            "$description": "Elevation's levels, each from the one light source and the colour foundation's shadow colours (FND-16). The page is flat.",
+            "raised": {
+                "$value": "TODO",
+                "$description": "A surface raised above the page, where the principles give surfaces a shadow"
+            },
+            "overlay": {
+                "$value": "TODO",
+                "$description": "A menu or a popover"
+            },
+            "modal": {
+                "$value": "TODO",
+                "$description": "A dialog or a sheet"
+            }
+        },
+        "z": {
+            "$type": "number",
+            "$description": "The stacking order, a layer for each job in order (FND-17).",
+            "base": {
+                "$value": "TODO",
+                "$description": "The page's own content"
+            },
+            "sticky": {
+                "$value": "TODO",
+                "$description": "Content that sticks as the page scrolls"
+            },
+            "navigation": {
+                "$value": "TODO",
+                "$description": "The shell's navigation"
+            },
+            "dropdown": {
+                "$value": "TODO",
+                "$description": "A menu, a select's list, a popover"
+            },
+            "overlay": {
+                "$value": "TODO",
+                "$description": "A modal's scrim"
+            },
+            "modal": {
+                "$value": "TODO",
+                "$description": "A dialog or a sheet"
+            },
+            "toast": {
+                "$value": "TODO",
+                "$description": "A toast"
+            },
+            "tooltip": {
+                "$value": "TODO",
+                "$description": "A tooltip"
+            }
+        },
+        "easing": {
+            "$type": "cubicBezier",
+            "$description": "Easing by job (FND-19).",
+            "enter": {
+                "$value": "TODO",
+                "$description": "Things entering: they decelerate"
+            },
+            "exit": {
+                "$value": "TODO",
+                "$description": "Things leaving: they accelerate"
+            },
+            "move": {
+                "$value": "TODO",
+                "$description": "Things moving on the screen: both"
+            }
+        },
+        "transition": {
+            "$type": "transition",
+            "$description": "Each transition the product has, named once (FND-18, FND-19). Each points at its duration, which reduced motion sets.",
+            "state": {
+                "$value": {
+                    "duration": "{semantic.duration.state}",
+                    "delay": {
+                        "value": 0,
+                        "unit": "ms"
+                    },
+                    "timingFunction": "{semantic.easing.move}"
+                },
+                "$description": "A hover's or a selection's change"
+            },
+            "feedback": {
+                "$value": {
+                    "duration": "{semantic.duration.feedback}",
+                    "delay": {
+                        "value": 0,
+                        "unit": "ms"
+                    },
+                    "timingFunction": "{semantic.easing.move}"
+                },
+                "$description": "A press, a saved state"
+            },
+            "expand": {
+                "$value": {
+                    "duration": "{semantic.duration.expand}",
+                    "delay": {
+                        "value": 0,
+                        "unit": "ms"
+                    },
+                    "timingFunction": "{semantic.easing.move}"
+                },
+                "$description": "A region expanding or collapsing"
+            },
+            "page": {
+                "$value": {
+                    "duration": "{semantic.duration.page}",
+                    "delay": {
+                        "value": 0,
+                        "unit": "ms"
+                    },
+                    "timingFunction": "{semantic.easing.enter}"
+                },
+                "$description": "A page's content stepping in when the page changes"
+            },
+            "overlay": {
+                "enter": {
+                    "$value": {
+                        "duration": "{semantic.duration.overlay.enter}",
+                        "delay": {
+                            "value": 0,
+                            "unit": "ms"
+                        },
+                        "timingFunction": "{semantic.easing.enter}"
+                    },
+                    "$description": "A menu or popover entering from its trigger"
+                },
+                "exit": {
+                    "$value": {
+                        "duration": "{semantic.duration.overlay.exit}",
+                        "delay": {
+                            "value": 0,
+                            "unit": "ms"
+                        },
+                        "timingFunction": "{semantic.easing.exit}"
+                    },
+                    "$description": "A menu or popover leaving"
+                }
+            },
+            "sheet": {
+                "enter": {
+                    "$value": {
+                        "duration": "{semantic.duration.sheet.enter}",
+                        "delay": {
+                            "value": 0,
+                            "unit": "ms"
+                        },
+                        "timingFunction": "{semantic.easing.enter}"
+                    },
+                    "$description": "A sheet or dialog entering from its edge"
+                },
+                "exit": {
+                    "$value": {
+                        "duration": "{semantic.duration.sheet.exit}",
+                        "delay": {
+                            "value": 0,
+                            "unit": "ms"
+                        },
+                        "timingFunction": "{semantic.easing.exit}"
+                    },
+                    "$description": "A sheet or dialog leaving"
+                }
+            }
+        },
+        "breakpoint": {
+            "$type": "dimension",
+            "$description": "Set where the content breaks, from 320 CSS px up; few, and named (FND-13). Media queries read them from the generated SCSS."
+        },
+        "layout": {
+            "$description": "Each breakpoint's columns, gutter, page margin and widest measure (FND-13, FND-14), added when a design first needs a layout."
+        }
+    }
+}

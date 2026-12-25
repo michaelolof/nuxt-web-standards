@@ -1,0 +1,44 @@
+{
+    "semantic": {
+        "duration": {
+            "$type": "duration",
+            "$description": "Durations by job, growing with the distance and size of what moves; an exit is shorter than its entrance (FND-19). Each motion context sets every one itself (SYS-9).",
+            "state": {
+                "$value": "TODO",
+                "$description": "A hover's or a selection's change"
+            },
+            "feedback": {
+                "$value": "TODO",
+                "$description": "A press's or a saved state's confirmation"
+            },
+            "expand": {
+                "$value": "TODO",
+                "$description": "A region expanding or collapsing"
+            },
+            "page": {
+                "$value": "TODO",
+                "$description": "A page's content stepping in"
+            },
+            "overlay": {
+                "enter": {
+                    "$value": "TODO",
+                    "$description": "A menu or popover entering"
+                },
+                "exit": {
+                    "$value": "TODO",
+                    "$description": "A menu or popover leaving"
+                }
+            },
+            "sheet": {
+                "enter": {
+                    "$value": "TODO",
+                    "$description": "A sheet or dialog crossing the screen to enter"
+                },
+                "exit": {
+                    "$value": "TODO",
+                    "$description": "A sheet or dialog leaving"
+                }
+            }
+        }
+    }
+}

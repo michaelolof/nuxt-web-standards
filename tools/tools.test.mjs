@@ -1,8 +1,10 @@
 // The tooling's tests (TST-9): each check has a case it reports and one it doesn't; setup writes into an empty folder,
 // leaves an existing file alone and replaces it only with --force (ADO-6); the harness refuses and allows as DPR-1 says;
-// the critic's clock walks a job once and re-checks it once (DPR-11).
+// the critic's clock walks a job once and re-checks it in rounds that narrow (DPR-11); a check covers only what changed,
+// and a re-check only what failed and changed since (IMP-18, IMP-8); throwaway output stays in temp/ (LAY-17).
 import assert from "node:assert/strict";
-import { cpSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
@@ -17,9 +19,12 @@ import { coreCrafts, craftFolder, harnessCallOf, harnessShortfallOf, harnessUseO
 import { auditScope, inScope, problemsOf } from "./audit-stories.mjs";
 import { differencesOf, surfaceOf } from "./parity.mjs";
 import { scoreOf, wordsOf } from "./inventory.mjs";
+import { changedStories, checkScope, fingerprintOf, lastRound, recordRound, roundProblem, scopeRefusal, storiesOfFiles } from "./scope.mjs";
 import { agentSettings, mcpJson, mergedScripts, setUp } from "./setup.mjs";
 import { brokenLinks, chapterFiles, chapterProblems, maxWords, readChapter, slugOf, standardProblems, standardRoot } from "./standards.mjs";
+import { strayPath, strayWrite, withTempIgnored } from "./temp.mjs";
 import { withPorts } from "./with-ports.mjs";
+import { listLines, workList, workRefusal, workStep } from "./work.mjs";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 
@@ -99,9 +104,19 @@ describe("the config", () => {
         assert.ok(problems.some((problem) => problem.includes("\"owner\" is required")));
     });
 
-    it("fills defaults one level down", () => {
+    it("fills defaults at every depth, and takes a list whole", () => {
+        const given = withDefaults({ designSystem: { tokens: { css: "app/assets/generated/system.css" }, foundations: ["Colour"] } });
+
         assert.equal(config.ports.storybook, 6006);
         assert.equal(config.designSystem.source, "vendor/design-system");
+        assert.equal(given.designSystem.tokens.css, "app/assets/generated/system.css");
+        assert.equal(given.designSystem.tokens.resolver, "design/tokens/tokens.resolver.json");
+        assert.deepEqual(given.designSystem.foundations, ["Colour"]);
+        assert.equal(given.designSystem.origin, "adopted");
+    });
+
+    it("refuses an origin that's neither built nor adopted", () => {
+        assert.ok(configProblems({ owner: "O", designSystem: { name: "K", tokenPrefix: "k-", origin: "borrowed" } }).some((problem) => problem.includes("designSystem.origin")));
     });
 });
 
@@ -156,20 +171,24 @@ describe("pnpm standards:check", () => {
         rmSync(root, { recursive: true });
     });
 
-    it("reads the pattern map, and reports a pattern unmapped or naming no file", () => {
+    it("reads the project's own catalogue, and reports a pattern naming no file or a missing one, and one out of order", () => {
         const root = scratch();
-        const rows = Array.from({ length: 19 }, (_, at) => `| P-${String(at + 1).padStart(2, "0")} | A pattern | not used: none yet |`);
+        const rows = Array.from({ length: 4 }, (_, at) => `| P-${String(at + 1).padStart(2, "0")} | A pattern | not used: none yet |`);
 
         rows[0] = "| P-01 | A listing | `app/components/patterns/ListingFrame.vue` |";
         rows[1] = "| P-02 | A record | (to map) |";
         put(root, "design/PATTERNS.md", rows.join("\n"));
-        assert.equal(patternRows(rows.join("\n")).length, 19);
+        assert.equal(patternRows(rows.join("\n")).length, 4);
 
         const problems = checks.patterns({ root, config });
 
         assert.ok(problems.some((problem) => problem.includes("P-01 names app/components/patterns/ListingFrame.vue")));
         assert.ok(problems.some((problem) => problem.includes("P-02 names no component")));
         assert.equal(problems.length, 2);
+        put(root, "design/PATTERNS.md", "| P-01 | A listing | not used: none yet |\n| P-03 | A record | not used: none yet |");
+        assert.ok(checks.patterns({ root, config }).some((problem) => problem.includes("P-03 is out of order")));
+        put(root, "design/PATTERNS.md", "| ID | Pattern | Components and stories |\n| --- | --- | --- |\n");
+        assert.deepEqual(checks.patterns({ root, config }), []);
         rmSync(root, { recursive: true });
     });
 
@@ -194,7 +213,7 @@ describe("pnpm standards:check", () => {
 
         assert.ok(problems.some((problem) => problem.startsWith("LAY-12: vue")));
         assert.ok(problems.some((problem) => problem.startsWith(`LAY-13: ${name}`)));
-        assert.ok(problems.some((problem) => problem.startsWith("DSN-7: tailwindcss")));
+        assert.ok(problems.some((problem) => problem.startsWith("SYS-10: tailwindcss")));
         assert.ok(problems.some((problem) => problem.startsWith("LAY-14: eslint-plugin-vue")));
         rmSync(root, { recursive: true });
     });
@@ -313,6 +332,8 @@ describe("pnpm standards:setup", () => {
 
         assert.ok(first.written.includes("AGENTS.md"));
         assert.ok(first.written.includes(".claude/settings.json"));
+        assert.ok(first.written.includes(".gitignore (temp/ added)"));
+        assert.match(readFileSync(join(root, ".gitignore"), "utf8"), /^\/temp\/$/mu);
         assert.ok(first.linked.includes(".claude/skills/open-design"));
         assert.ok(lstatSync(join(root, ".claude/skills/critique")).isSymbolicLink());
         assert.match(readFileSync(join(root, ".claude/skills/critique/SKILL.md"), "utf8"), /standing critic/u);
@@ -353,6 +374,11 @@ describe("pnpm standards:setup", () => {
         assert.match(mcpJson("/work/app", "../docs"), /"\.\.\/app\/\.standards\/tools\/mcp\/open-design\.mjs"/u);
         assert.match(settings, /\$CLAUDE_PROJECT_DIR\/\.\.\/app\/\.standards\/hooks\/design-guard\.mjs/u);
         assert.match(agentSettings("/work/app", "."), /\$CLAUDE_PROJECT_DIR\/\.standards\/hooks\/before-stop\.mjs/u);
+
+        const hooks = JSON.parse(agentSettings("/work/app", ".")).hooks.PreToolUse;
+
+        assert.deepEqual(hooks.map((entry) => entry.matcher), ["Edit|MultiEdit|Write|NotebookEdit|Bash|mcp__open-design__.*", "Write|mcp__playwright__.*"]);
+        assert.match(hooks[1].hooks[0].command, /hooks\/throwaway-guard\.mjs/u);
     });
 
     it("adds the upstream's scripts only where there's an upstream", () => {
@@ -434,6 +460,10 @@ describe("the design harness", () => {
 
         assert.ok(missingToHandOver([...opened, designEdit], "completion", project).length >= 4);
         assert.deepEqual(missingToHandOver(done, "completion", project), []);
+
+        const changedAudit = done.map((call) => (call.id === "u" ? { ...call, input: { command: "pnpm audit:stories --changed" } } : call));
+
+        assert.deepEqual(missingToHandOver(changedAudit, "completion", project), []);
         assert.notEqual(guardDecision(handOver, project, [...opened, designEdit], true), null);
         assert.equal(guardDecision(handOver, project, done, true), null);
         assert.equal(guardDecision(handOver, project, [{ ...designEdit, ok: false }], true), null);
@@ -498,18 +528,224 @@ describe("the story audit", () => {
     });
 });
 
+/** @returns A project with a part's, a shared part's, a screen's and a foundation page's story files. */
+function storyProject() {
+    const root = scratch();
+
+    put(root, "app/components/ui/AppButton.vue", "<template><button /></template>");
+    put(root, "app/components/ui/AppButton.stories.ts", "import AppButton from \"./AppButton.vue\";\n");
+    put(root, "app/components/ui/AppCard.vue", "<template><div /></template>");
+    put(root, "app/components/ui/AppCard.stories.ts", "import AppCard from \"~/components/ui/AppCard.vue\";\n");
+    put(root, "app/features/orders/OrdersPage.vue", "<template><p /></template>");
+    put(root, "app/features/orders/OrdersPage.stories.ts", "import OrdersPage from \"./OrdersPage\";\n");
+    put(root, "stories/Colour.stories.ts", "export default { title: \"Foundations/Colour\" };\n");
+
+    return root;
+}
+
+const storyEntries = [
+    { type: "story", id: "ui-button--primary", title: "UI/Button", importPath: "./app/components/ui/AppButton.stories.ts" },
+    { type: "story", id: "ui-card--plain", title: "UI/Card", importPath: "./app/components/ui/AppCard.stories.ts" },
+    { type: "story", id: "screens-orders--list", title: "Screens/Orders", importPath: "./app/features/orders/OrdersPage.stories.ts" },
+    { type: "story", id: "foundations-colour--roles", title: "Foundations/Colour", importPath: "./stories/Colour.stories.ts" },
+    { type: "docs", id: "ui-button--docs", title: "UI/Button", importPath: "./app/components/ui/AppButton.stories.ts" },
+];
+
+describe("what a check covers", () => {
+    it("finds the stories of what a change touched: a story file, what it imports, the foundation pages for the tokens", () => {
+        const root = storyProject();
+        const ids = (files) => storiesOfFiles({ root, entries: storyEntries, files, config }).map((entry) => entry.id);
+
+        assert.deepEqual(ids(["app/components/ui/AppButton.vue"]), ["ui-button--primary"]);
+        assert.deepEqual(ids(["app/components/ui/AppCard.vue"]), ["ui-card--plain"]);
+        assert.deepEqual(ids(["app/features/orders/OrdersPage.vue"]), ["screens-orders--list"]);
+        assert.deepEqual(ids(["app/features/orders/OrdersPage.stories.ts"]), ["screens-orders--list"]);
+        assert.deepEqual(ids(["design/tokens/semantic.tokens.json"]), ["foundations-colour--roles"]);
+        assert.deepEqual(ids(["server/api/orders.ts"]), []);
+        rmSync(root, { recursive: true });
+    });
+
+    it("refuses a check with no scope and every story without the owner's words; takes what changed and what's named", () => {
+        const changed = [storyEntries[0]];
+        const ids = (scope) => scope.stories?.map((entry) => entry.id);
+
+        assert.match(checkScope({ entries: storyEntries }).refusal ?? "", /^Check only what you changed \(IMP-18\)/u);
+        assert.match(checkScope({ entries: storyEntries, all: true }).refusal ?? "", /only when the owner asks for it/u);
+        assert.equal(checkScope({ entries: storyEntries, all: true, because: "check every story before the release" }).stories?.length, 4);
+        assert.deepEqual(ids(checkScope({ entries: storyEntries, changed })), ["ui-button--primary"]);
+        assert.deepEqual(ids(checkScope({ entries: storyEntries, changed: [] })), []);
+        assert.deepEqual(ids(checkScope({ entries: storyEntries, filters: ["UI/Card"], changed })), ["ui-card--plain", "ui-button--primary"]);
+        assert.match(checkScope({ entries: storyEntries, filters: ["nothing"] }).refusal ?? "", /matches no story/u);
+        assert.equal(scopeRefusal({ changed: true }), undefined);
+        assert.equal(scopeRefusal({ filters: ["UI/Card"] }), undefined);
+        assert.notEqual(scopeRefusal({ all: true, because: "" }), undefined);
+    });
+
+    it("re-checks only what failed and what changed since the last round, and refuses a re-check that reaches further", () => {
+        const root = storyProject();
+        const first = fingerprintOf(root, storyEntries, config);
+
+        recordRound(root, "visual", { stories: ["ui-button--primary", "ui-card--plain"], failed: ["ui-card--plain"], fingerprint: first });
+
+        const last = lastRound(root, "visual");
+        const ids = (stories) => stories.map((entry) => entry.id);
+
+        assert.ok(existsSync(join(root, "temp/checks/visual.json")));
+        assert.deepEqual(ids(changedStories({ root, config, entries: storyEntries, last, fingerprint: first })), ["ui-card--plain"]);
+        put(root, "app/features/orders/OrdersPage.vue", "<template><p>changed</p></template>");
+
+        const now = fingerprintOf(root, storyEntries, config);
+        const open = changedStories({ root, config, entries: storyEntries, last, fingerprint: now });
+        const wider = { root, config, entries: storyEntries, stories: [storyEntries[0]], last, fingerprint: now };
+
+        assert.deepEqual(ids(open), ["ui-card--plain", "screens-orders--list"]);
+        assert.equal(roundProblem({ root, config, entries: storyEntries, stories: open, last, fingerprint: now }), undefined);
+        assert.match(roundProblem(wider) ?? "", /^IMP-8: .* 1 of these stories did neither \(ui-button--primary\)/u);
+        assert.equal(roundProblem({ ...wider, last: undefined }), undefined);
+        rmSync(root, { recursive: true });
+    });
+
+    it("leaves the stories a round made baselines for open to one comparison against them, then closes them", () => {
+        const root = storyProject();
+        const fingerprint = fingerprintOf(root, storyEntries, config);
+        const ids = (stories) => stories.map((entry) => entry.id);
+
+        recordRound(root, "visual", { stories: ["ui-button--primary"], failed: [], updated: ["ui-button--primary"], fingerprint });
+
+        const updated = lastRound(root, "visual");
+
+        assert.deepEqual(ids(changedStories({ root, config, entries: storyEntries, last: updated, fingerprint })), ["ui-button--primary"]);
+        assert.equal(roundProblem({ root, config, entries: storyEntries, stories: [storyEntries[0]], last: updated, fingerprint }), undefined);
+        recordRound(root, "visual", { stories: ["ui-button--primary"], failed: [], updated: [], fingerprint });
+
+        const confirmed = lastRound(root, "visual");
+
+        assert.deepEqual(ids(changedStories({ root, config, entries: storyEntries, last: confirmed, fingerprint })), []);
+        assert.match(roundProblem({ root, config, entries: storyEntries, stories: [storyEntries[0]], last: confirmed, fingerprint }) ?? "", /^IMP-8: /u);
+        rmSync(root, { recursive: true });
+    });
+});
+
+describe("the work list", () => {
+    it("lists the N items first, marks each built, and refuses a list started over one not built", () => {
+        const now = "2026-12-22T12:00:00.000Z";
+        const { list: started } = workStep(undefined, "start", ["Refund form", "Empty state", "Error copy"], now);
+
+        assert.throws(() => workStep(undefined, "start", [], now), /Name every item/u);
+        assert.throws(() => workStep(undefined, "built", ["1"], now), /No work list/u);
+        assert.deepEqual(started.items.map((item) => [item.n, item.item, item.built]), [[1, "Refund form", null], [2, "Empty state", null], [3, "Error copy", null]]);
+        assert.throws(() => workStep(started, "start", ["Another"], now), /3 items not built/u);
+
+        const { list: grown } = workStep(started, "add", ["Loading state"], now);
+        const { list: partly, said } = workStep(grown, "built", ["1", "3"], now);
+
+        assert.equal(grown.items.length, 4);
+        assert.equal(said, "2 left to build.");
+        assert.throws(() => workStep(partly, "built", ["9"], now), /1 to 4/u);
+        assert.deepEqual(listLines(partly).slice(1), ["  1 ✓ Refund form", "  2 · Empty state", "  3 ✓ Error copy", "  4 · Loading state"]);
+
+        const { list: whole, said: done } = workStep(partly, "built", ["all"], now);
+
+        assert.match(done, /^Every item is built/u);
+        assert.equal(workStep(whole, "start", ["Fix the empty state's copy"], now).list.items.length, 1);
+        assert.throws(() => workStep(partly, "drop", [], now), /Give the reason/u);
+        assert.equal(workStep(partly, "drop", ["--because", "The owner stopped the work"], now).list, undefined);
+    });
+
+    it("holds every check and hand-over back while an item isn't built, and lets them through once all are", () => {
+        const root = scratch();
+        const file = join(root, "temp/checks/work.json");
+        const { list } = workStep(undefined, "start", ["Refund form", "Empty state"], "2026-12-22T12:00:00.000Z");
+        const handOver = { tool_name: "Write", tool_input: { file_path: join(root, "docs/completion/v1.html") } };
+
+        assert.equal(workRefusal(root), undefined);
+        put(root, "temp/checks/work.json", JSON.stringify(list));
+        assert.deepEqual(workList(root), list);
+        assert.match(workRefusal(root) ?? "", /^IMP-8: build every item before checking any\. 2 of 2 on the work list aren't built \(1 Refund form; 2 Empty state\)/u);
+        assert.notEqual(guardDecision(handOver, { root, config }, [], true), null);
+        writeFileSync(file, JSON.stringify(workStep(list, "built", ["all"], "2026-12-22T13:00:00.000Z").list));
+        assert.equal(workRefusal(root), undefined);
+        assert.equal(guardDecision(handOver, { root, config }, [], true), null);
+        rmSync(root, { recursive: true });
+    });
+});
+
+describe("throwaway output", () => {
+    it("knows throwaway output outside temp/, and leaves what's kept on purpose", () => {
+        assert.ok(strayPath("shot.png", config));
+        assert.ok(strayPath("app/features/orders/page-2026-12-22.yml", config));
+        assert.ok(strayPath("docs/console-errors.log", config));
+        assert.ok(!strayPath("temp/playwright/shot.png", config));
+        assert.ok(!strayPath("public/logo.png", config));
+        assert.ok(!strayPath("tests/visual/baselines/ui-button--primary-theme-light-1440.png", config));
+        assert.ok(!strayPath("app/features/orders/OrdersPage.vue", config));
+    });
+
+    it("adds temp/ to .gitignore once", () => {
+        assert.equal(withTempIgnored("node_modules/\n"), "node_modules/\n# Everything generated and not kept: screenshots, reports, logs, builds (LAY-17)\n/temp/\n");
+        assert.equal(withTempIgnored("node_modules\n/temp/\n"), undefined);
+        assert.match(withTempIgnored("") ?? "", /^# Everything/u);
+    });
+
+    it("refuses a screenshot outside temp/, and a throwaway file written into a tracked folder", () => {
+        const root = "/work/app";
+        const shot = (filename) => strayWrite(root, config, "mcp__playwright__browser_take_screenshot", { filename });
+
+        assert.match(shot("dialog.png") ?? "", /^LAY-17: dialog\.png is outside temp\//u);
+        assert.match(shot("/elsewhere/dialog.png") ?? "", /^LAY-17/u);
+        assert.equal(shot("temp/playwright/dialog.png"), undefined);
+        assert.equal(strayWrite(root, config, "mcp__playwright__browser_take_screenshot", {}), undefined);
+        assert.match(strayWrite(root, config, "Write", { file_path: "/work/app/app/features/orders/console-1.log" }) ?? "", /^LAY-17: app\/features\/orders\/console-1\.log/u);
+        assert.equal(strayWrite(root, config, "Write", { file_path: "/work/app/app/features/orders/OrdersPage.vue" }), undefined);
+        assert.equal(strayWrite(root, config, "Write", { file_path: "/work/app/temp/notes.log" }), undefined);
+    });
+
+    it("checks that git ignores temp/ and tracks no throwaway output", () => {
+        const root = scratch();
+        const git = (...args) => spawnSync("git", args, { cwd: root, encoding: "utf8" });
+
+        git("init", "-q");
+        put(root, "shot.png", "x");
+        git("add", "shot.png");
+
+        const problems = checks.temp({ root, config });
+
+        assert.ok(problems.some((problem) => problem.startsWith("LAY-17: .gitignore doesn't ignore temp/")));
+        assert.ok(problems.includes("LAY-17: shot.png is throwaway output tracked by git: untrack it (git rm --cached) and write it under temp/"));
+        put(root, ".gitignore", "/temp/\n");
+        git("rm", "-q", "--cached", "shot.png");
+        assert.deepEqual(checks.temp({ root, config }), []);
+        rmSync(root, { recursive: true });
+    });
+});
+
 describe("the standing critic's clock", () => {
-    it("walks a job once and re-checks it once, never a third time", () => {
+    it("walks a job once, then re-checks its fixes in rounds while each leaves fewer open", () => {
         const state = { seat: null, plans: {} };
 
         step(state, { command: "ready", plan: "V1", job: "J-1" }, 0);
         assert.deepEqual(queueOf(state), ["V1 J-1: walk it to its end"]);
         assert.throws(() => step(state, { command: "ready", plan: "V1", job: "J-1" }, 0), Refusal);
-        step(state, { command: "back", plan: "V1", job: "J-1", rows: 2 }, 0);
+        step(state, { command: "back", plan: "V1", job: "J-1", rows: 4 }, 0);
+        assert.throws(() => step(state, { command: "back", plan: "V1", job: "J-1", rows: 4 }, 0), Refusal);
         step(state, { command: "fixed", plan: "V1", job: "J-1" }, 0);
         assert.deepEqual(queueOf(state), ["V1 J-1: re-check its findings"]);
-        step(state, { command: "back", plan: "V1", job: "J-1", rows: 0 }, 0);
+        assert.match(step(state, { command: "back", plan: "V1", job: "J-1", rows: 1 }, 0), /fewer than the 4 before/u);
+        step(state, { command: "fixed", plan: "V1", job: "J-1" }, 0);
+        assert.match(step(state, { command: "back", plan: "V1", job: "J-1", rows: 0 }, 0), /holds/u);
         assert.throws(() => step(state, { command: "back", plan: "V1", job: "J-1" }, 0), Refusal);
+        assert.throws(() => step(state, { command: "fixed", plan: "V1", job: "J-1" }, 0), Refusal);
+    });
+
+    it("sends a round that stops shrinking to the close", () => {
+        const state = { seat: null, plans: {} };
+
+        step(state, { command: "ready", plan: "V1", job: "J-1" }, 0);
+        step(state, { command: "back", plan: "V1", job: "J-1", rows: 2 }, 0);
+        step(state, { command: "fixed", plan: "V1", job: "J-1" }, 0);
+        assert.match(step(state, { command: "back", plan: "V1", job: "J-1", rows: 2 }, 0), /they go to the close/u);
+        assert.throws(() => step(state, { command: "fixed", plan: "V1", job: "J-1" }, 0), Refusal);
+        assert.deepEqual(queueOf(state), []);
     });
 
     it("times the close: wrap up from minute 20, overdue at 30, then closed and reopened only with the owner's words", () => {
@@ -530,7 +766,7 @@ describe("the standing critic's clock", () => {
 
 describe("the lessons", () => {
     it("adds a lesson, sets a feature's state, and checks its rule and detector", () => {
-        const added = withLesson(emptyLessons, { words: "sizes all over", title: "Four sizes", rule: "DSN-11", detector: "stylelint" }, ["invoices"], "2026-12-19");
+        const added = withLesson(emptyLessons, { words: "sizes all over", title: "Four sizes", rule: "FND-9", detector: "stylelint" }, ["invoices"], "2026-12-19");
         const lessons = lessonsOf(added);
 
         assert.equal(lessons[0]?.id, "L-1");
@@ -539,7 +775,7 @@ describe("the lessons", () => {
         const set = withArea(added, "L-1", "invoices", "fixed", "the head");
 
         assert.equal(lessonsOf(set)[0]?.areas[0]?.state, "fixed");
-        assert.deepEqual(lessonProblems(set, new Set(["DSN-11"])), []);
+        assert.deepEqual(lessonProblems(set, new Set(["FND-9"])), []);
         assert.equal(lessonProblems(set, new Set()).length, 1);
         assert.deepEqual(inboxOf(emptyLessons), []);
     });
@@ -559,13 +795,14 @@ describe("parity and the inventory", () => {
     });
 
     it("puts the folder's ports into a command", () => {
-        assert.deepEqual(withPorts(["-p", "{storybook}"], { nuxt: 1, storybook: 2, e2e: 3 }), ["-p", "2"]);
+        assert.deepEqual(withPorts(["-p", "{storybook}"], { nuxt: 1, storybook: 2, e2e: 3, visual: 4 }), ["-p", "2"]);
+        assert.deepEqual(withPorts(["{visual}"], { nuxt: 1, storybook: 2, e2e: 3, visual: 4 }), ["4"]);
     });
 });
 
 describe("the hooks and launchers exist where the settings point", () => {
     it("ships every hook, launcher and skill setup wires", () => {
-        for (const path of ["hooks/lessons-at-start.mjs", "hooks/design-guard.mjs", "hooks/after-edit.mjs", "hooks/harness-use.mjs", "hooks/before-stop.mjs", "tools/mcp/open-design.mjs", "tools/mcp/playwright.mjs", "skills/open-design/SKILL.md", "skills/open-design-creator/SKILL.md", "skills/critique/SKILL.md", "skills/patterns/SKILL.md"]) {
+        for (const path of ["hooks/lessons-at-start.mjs", "hooks/design-guard.mjs", "hooks/throwaway-guard.mjs", "hooks/after-edit.mjs", "hooks/harness-use.mjs", "hooks/before-stop.mjs", "tools/mcp/open-design.mjs", "tools/mcp/playwright.mjs", "skills/open-design/SKILL.md", "skills/open-design-creator/SKILL.md", "skills/critique/SKILL.md", "skills/patterns/SKILL.md"]) {
             assert.ok(readFileSync(join(here, "..", path), "utf8").length > 0, path);
         }
     });

@@ -11,7 +11,10 @@ import { basename, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { configProblems, lintPackages, loadConfig, nuxtConfigProblems } from "./config.mjs";
+import { fontProblems } from "./fonts.mjs";
 import { invokedDirectly } from "./invoked.mjs";
+import { tempFolder, tempIgnored, trackedThrowaway } from "./temp.mjs";
+import { baseSheet, systemProblems } from "./tokens.mjs";
 
 const standardUrl = new URL("..", import.meta.url);
 
@@ -19,7 +22,7 @@ const standardUrl = new URL("..", import.meta.url);
 export const standardRoot = fileURLToPath(standardUrl);
 
 const rootFolders = new Set(["app", "server", "shared", "design", "tests", "scripts", "docs", ".standards", "contracts", "mocks", "vendor", "public"]);
-const toolFolders = new Set(["node_modules", ".nuxt", ".output", ".data", ".cache", ".storybook", ".github", ".githooks", ".claude", ".vscode", ".idea", ".git", "storybook-static", "test-results", "playwright-report", "coverage"]);
+const toolFolders = new Set(["node_modules", ".nuxt", ".output", ".data", ".cache", "temp", ".storybook", ".github", ".githooks", ".claude", ".vscode", ".idea", ".git", "storybook-static", "test-results", "playwright-report", "coverage"]);
 const appFolders = new Set(["api", "components", "features", "queries", "stores", "composables", "pages", "layouts", "middleware", "plugins", "utils", "assets"]);
 const componentFolders = new Set(["ui", "patterns", "shell"]);
 const dataStores = new Set(["pg", "postgres", "mysql", "mysql2", "mongodb", "mongoose", "prisma", "@prisma/client", "drizzle-orm", "typeorm", "sequelize", "knex", "redis", "ioredis", "@upstash/redis", "bull", "bullmq", "kafkajs", "amqplib", "better-sqlite3", "sqlite3"]);
@@ -120,7 +123,7 @@ function checkDrift(project) {
     return problems;
 }
 
-/** Layout (LAY-1, LAY-2, DSN-2). */
+/** Layout (LAY-1, LAY-2, SYS-4). */
 function checkLayout(project) {
     const { root, config } = project;
     const problems = [];
@@ -143,8 +146,8 @@ function checkLayout(project) {
         }
     }
 
-    if (config.designSystem.name !== "" && !existsSync(join(root, config.designSystem.source))) {
-        problems.push(`DSN-2: the design system's copy (${config.designSystem.source}) is missing`);
+    if (config.designSystem.origin === "adopted" && config.designSystem.name !== "" && !existsSync(join(root, config.designSystem.source))) {
+        problems.push(`SYS-4: the adopted design system's copy (${config.designSystem.source}) is missing`);
     }
 
     return problems;
@@ -246,7 +249,7 @@ export function patternRows(text) {
     return rows;
 }
 
-/** Patterns (DSN-21, CMP-4): every pattern mapped or marked not used; every exception has its departure. */
+/** Patterns (PRT-10, CMP-4): the project's own catalogue, each pattern naming its components or why it's not used. */
 function checkPatterns(project) {
     const { root, config } = project;
     const problems = [];
@@ -254,20 +257,21 @@ function checkPatterns(project) {
     const text = textOf(root, file);
 
     if (text === "") {
-        return [`DSN-21: ${file} is missing: map the catalogue's patterns to your components (pnpm standards:setup writes the template)`];
+        return [`PRT-10: ${file} is missing: the project's own catalogue of patterns (pnpm standards:setup writes the template)`];
     }
 
-    const rows = patternRows(text);
+    const rows = patternRows(text).filter((row) => /^P-\d+$/u.test(row.id));
+    const numbers = rows.map((row) => Number(row.id.slice(2)));
 
-    for (let number = 1; number <= 19; number += 1) {
-        const id = `P-${String(number).padStart(2, "0")}`;
-        const row = rows.find((candidate) => candidate.id === id);
-
-        if (row === undefined) {
-            problems.push(`DSN-21: ${file} doesn't map ${id}: name its components, or write "not used" and why`);
-            continue;
+    for (const [index, number] of numbers.entries()) {
+        if (number !== index + 1) {
+            problems.push(`PRT-10: ${file}: ${rows[index]?.id ?? ""} is out of order: number the patterns P-01, P-02, … with none missing`);
+            break;
         }
+    }
 
+    for (const row of rows) {
+        const id = row.id;
         const mapped = row.cells.slice(1).join(" ");
 
         if (/not used/iu.test(mapped)) {
@@ -277,12 +281,12 @@ function checkPatterns(project) {
         const paths = [...mapped.matchAll(/`([^`]+\.(vue|ts))`/gu)].map((match) => match[1] ?? "");
 
         if (paths.length === 0) {
-            problems.push(`DSN-21: ${file}: ${id} names no component: name them, or write "not used" and why`);
+            problems.push(`PRT-10: ${file}: ${id} names no component: name them, or write "not used" and why`);
         }
 
         for (const path of paths) {
             if (!existsSync(join(root, path))) {
-                problems.push(`DSN-21: ${file}: ${id} names ${path}, which doesn't exist`);
+                problems.push(`PRT-10: ${file}: ${id} names ${path}, which doesn't exist`);
             }
         }
     }
@@ -296,7 +300,7 @@ function checkPatterns(project) {
             const id = found[1] ?? "";
 
             if (!departures.includes(id) || !departures.includes(path)) {
-                problems.push(`DSN-5: ${path} departs from ${id}, and ${config.design.departures} has no row for it there`);
+                problems.push(`DSN-4: ${path} departs from ${id}, and ${config.design.departures} has no row for it there`);
             }
         }
     }
@@ -364,7 +368,7 @@ function checkDependencies(project, options) {
         }
 
         if (cssFrameworks.has(name)) {
-            problems.push(`DSN-7: ${name} is a CSS framework: styles are scoped SCSS on the design system's tokens`);
+            problems.push(`SYS-10: ${name} is a CSS framework: styles are scoped SCSS on the design system's tokens`);
         }
 
         if (config.upstream !== null && dataStores.has(name)) {
@@ -504,10 +508,65 @@ function checkStories(project) {
         }
     }
 
+    if (config.designSystem.origin === "built") {
+        const titles = stories.map((path) => /\btitle:\s*["'`]([^"'`]+)["'`]/u.exec(textOf(root, path))?.[1] ?? "");
+
+        for (const name of config.designSystem.foundations) {
+            if (!titles.some((title) => title === `Foundations/${name}` || title.startsWith(`Foundations/${name}/`))) {
+                problems.push(`SYS-11: the ${name} foundation has no page: a story titled Foundations/${name} that reads the generated tokens (pnpm tokens:init writes one)`);
+            }
+        }
+    }
+
     return problems;
 }
 
-const hookScripts = ["lessons-at-start.mjs", "design-guard.mjs", "after-edit.mjs", "harness-use.mjs", "before-stop.mjs"];
+/** Tokens (SYS-2, SYS-6 to SYS-9, SYS-13, SYS-16, FND-2, FND-4): a built system's source, modes, contrast and output. */
+function checkTokens(project) {
+    return project.config.designSystem.origin === "built" ? systemProblems(project.root, project.config) : [];
+}
+
+/** @returns The stylesheets under app/assets a file names, in its order: nuxt.config.ts's `css`, or a preview's imports. */
+function sheetsIn(text) {
+    const named = text.matchAll(/["'`](?:~\/|@\/|(?:\.\.\/|\.\/)?app\/)(assets\/[^"'`]+\.s?css)["'`]/gu);
+
+    return [...named].map((found) => found[1]);
+}
+
+/** The base (FND-31): the app loads the tokens and the base stylesheet, and every story loads what the app loads. */
+function checkSheets(project) {
+    const { root, config } = project;
+
+    if (config.designSystem.origin !== "built") {
+        return [];
+    }
+
+    const problems = [];
+    const app = sheetsIn(textOf(root, "nuxt.config.ts"));
+    const preview = textOf(root, ".storybook/preview.ts");
+    const wanted = [config.designSystem.tokens.css, baseSheet].map((path) => relative("app", path)).filter((path) => !path.startsWith(".."));
+
+    for (const sheet of wanted) {
+        if (!app.includes(sheet)) {
+            problems.push(`FND-31: nuxt.config.ts doesn't load ~/${sheet}: list it in css, the tokens first`);
+        }
+    }
+
+    if (preview === "") {
+        problems.push("FND-31: .storybook/preview.ts is missing: pnpm tokens:init writes one");
+    } else if (sheetsIn(preview).join() !== app.join()) {
+        problems.push(`FND-31: .storybook/preview.ts loads ${sheetsIn(preview).join(", ") || "no stylesheet"}; nuxt.config.ts loads ${app.join(", ") || "none"}: import the app's, in its order`);
+    }
+
+    return problems;
+}
+
+/** Fonts (FND-7): each of the project's own `@font-face` rules is what its file holds. */
+function checkFonts(project) {
+    return fontProblems(project.root, project.config);
+}
+
+const hookScripts = ["lessons-at-start.mjs", "design-guard.mjs", "throwaway-guard.mjs", "after-edit.mjs", "harness-use.mjs", "before-stop.mjs"];
 const skills = ["open-design", "open-design-creator", "critique", "patterns"];
 
 /** Agents (AGT-1 to AGT-5, DPR-2, ADO-5, ADO-7). */
@@ -678,14 +737,14 @@ function resolve(value, tables) {
     return /^#[0-9a-f]{3,8}$/iu.test(current ?? "") ? current : undefined;
 }
 
-/** Theme (DSN-8): the roles are tokens or roles, never literals, and every pair meets its contrast in both themes. */
+/** Theme (SYS-4): the roles are tokens or roles, never literals, and every pair meets its contrast in both themes. */
 function checkTheme(project) {
     const { root, config } = project;
     const file = config.themeRoles.file;
     const text = textOf(root, file);
 
     if (text === "") {
-        return config.themeRoles.pairs.length === 0 ? [] : [`DSN-8: ${file} is missing`];
+        return config.themeRoles.pairs.length === 0 ? [] : [`SYS-4: ${file} is missing`];
     }
 
     const problems = [];
@@ -693,7 +752,7 @@ function checkTheme(project) {
 
     for (const [name, value] of [...Object.entries(roles.light), ...Object.entries(roles.dark)]) {
         if (!/^var\(--[\w-]+(?:,[^)]*)?\)$/u.test(String(value))) {
-            problems.push(`DSN-8: ${file}: ${name} is "${String(value)}": a role is one of the design system's tokens or another role`);
+            problems.push(`SYS-4: ${file}: ${name} is "${String(value)}": a role is one of the design system's tokens or another role`);
         }
     }
 
@@ -710,16 +769,31 @@ function checkTheme(project) {
             const back = resolve(`var(${pair.back})`, tables);
 
             if (fore === undefined || back === undefined) {
-                problems.push(`DSN-8: ${pair.fore} on ${pair.back} doesn't resolve to colours in the ${theme} theme`);
+                problems.push(`SYS-4: ${pair.fore} on ${pair.back} doesn't resolve to colours in the ${theme} theme`);
                 continue;
             }
 
             const ratio = contrastOf(fore, back);
 
             if (ratio < minimum) {
-                problems.push(`DSN-8: ${pair.fore} on ${pair.back} is ${ratio.toFixed(2)}:1 in the ${theme} theme (at least ${String(minimum)}:1)`);
+                problems.push(`SYS-4: ${pair.fore} on ${pair.back} is ${ratio.toFixed(2)}:1 in the ${theme} theme (at least ${String(minimum)}:1)`);
             }
         }
+    }
+
+    return problems;
+}
+
+/** Throwaway output (LAY-17): git ignores temp/, and nothing generated and not kept is tracked. */
+function checkTemp(project) {
+    const problems = [];
+
+    if (!tempIgnored(project.root)) {
+        problems.push(`LAY-17: .gitignore doesn't ignore ${tempFolder}/: add "/${tempFolder}/" (pnpm standards:setup does)`);
+    }
+
+    for (const path of trackedThrowaway(project.root, project.config)) {
+        problems.push(`LAY-17: ${path} is throwaway output tracked by git: untrack it (git rm --cached) and write it under ${tempFolder}/`);
     }
 
     return problems;
@@ -741,6 +815,10 @@ export const checks = {
     agents: checkAgents,
     scripts: checkScripts,
     theme: checkTheme,
+    tokens: checkTokens,
+    sheets: checkSheets,
+    fonts: checkFonts,
+    temp: checkTemp,
 };
 
 /** @returns Where the standard is installed from: the repository its package.json names. */

@@ -1,4 +1,5 @@
-// The standing critic's clock (DPR-11), by plan. A plan's jobs are each walked once and re-checked once; its close is
+// The standing critic's clock (DPR-11, IMP-8), by plan. A plan's jobs are each walked once, then re-checked on what the
+// fixes changed, round after round while each round leaves fewer findings open than the last; its close is
 // one pass over the whole plan that finishes within 30 minutes (wrap up from minute 20); what's still open goes to the
 // unresolved issues file. The state is kept in the reviews folder (`critique.json`), beside the review notes.
 //
@@ -7,7 +8,7 @@
 //   pnpm critique:clock ready <plan> J-n        the design session: a job's stories pass the harness; it carries on
 //   pnpm critique:clock ready <plan> --last     every job is drawn: the plan's close is handed to the critic
 //   pnpm critique:clock back <plan> J-n --rows <n>   the critic: a job walked (or re-checked), with its open findings
-//   pnpm critique:clock fixed <plan> J-n        the design session: a job's findings fixed, for their one re-check
+//   pnpm critique:clock fixed <plan> J-n        the design session: a job's findings fixed, for a re-check of what changed
 //   pnpm critique:clock close <plan> [--open "<finding>" …]   the critic: the plan closed; open findings written down
 //   pnpm critique:clock reopen <plan> "<the owner's words>"   at the owner's word, once a plan has closed
 //   pnpm critique:clock queue                   what waits on the critic: re-checks, then closes, then jobs
@@ -21,6 +22,7 @@ import { loadConfig, projectRoot } from "./config.mjs";
 import { harnessOf, harnessShortfallOf, harnessUseOf } from "./harness-record.mjs";
 import { harnessMode } from "./design-harness.mjs";
 import { invokedDirectly } from "./invoked.mjs";
+import { workRefusal } from "./work.mjs";
 
 export const minutes = {
     wrapUp: 20,
@@ -151,13 +153,28 @@ export function step(state, move, now) {
         }
 
         if (entry.stage === "fixed") {
-            entry.stage = "rechecked";
+            const before = entry.rows;
+
             entry.rows = rows;
 
-            return rows > 0 ? `${plan} ${job}: re-checked; ${String(rows)} still open go to the close.` : `${plan} ${job}: re-checked, and holds.`;
+            if (rows === 0) {
+                entry.stage = "held";
+
+                return `${plan} ${job}: re-checked, and holds.`;
+            }
+
+            if (rows < before) {
+                entry.stage = "walked";
+
+                return `${plan} ${job}: re-checked; ${String(rows)} still open, fewer than the ${String(before)} before: fix them all in one pass, and the re-check covers only what those fixes change.`;
+            }
+
+            entry.stage = "rechecked";
+
+            return `${plan} ${job}: re-checked; ${String(rows)} still open, no fewer than the ${String(before)} before: they go to the close.`;
         }
 
-        throw new Refusal(`${plan} ${job} has had its one walk and its one re-check: nothing is walked a third time (DPR-11).`);
+        throw new Refusal(`${plan} ${job} has no fixes waiting for a re-check (DPR-11).`);
     }
 
     if (command === "fixed") {
@@ -167,7 +184,7 @@ export function step(state, move, now) {
 
         entry.stage = "fixed";
 
-        return `${plan} ${job}'s findings go to the critic for their one re-check.`;
+        return `${plan} ${job}'s findings go to the critic, for a re-check of only what the fixes changed.`;
     }
 
     if (command === "close") {
@@ -194,7 +211,7 @@ export function step(state, move, now) {
         record.jobs = {};
         record.close = { handed: now, closed: null, open: [] };
 
-        return `${plan} is reopened: reproduce the issue, find every instance of its kind, fix them in one pass, and the critic re-checks once.`;
+        return `${plan} is reopened: reproduce the issue, find every instance of its kind, fix them in one pass, and the critic re-checks what the fixes changed.`;
     }
 
     throw new Refusal(`No command ${String(command)}.`);
@@ -328,6 +345,12 @@ async function main() {
     const record = planIn(state, plan);
 
     if (command === "ready") {
+        const waiting = workRefusal(root);
+
+        if (waiting !== undefined) {
+            throw new Refusal(waiting);
+        }
+
         harnessUsed(root, record);
     }
 

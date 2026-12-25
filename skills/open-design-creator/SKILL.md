@@ -6,7 +6,7 @@ description: Use when exploring new screens, layouts or visual directions with O
 # OpenDesign creator: explore freely, build cleanly
 
 Use this skill for **explorations**, never to ship a production screen
-([DPR-15](../../11-design-process.md#dpr-15--explorations-are-quick-tests-in-their-own-section)). Production screens
+([DPR-15](../../15-design-process.md#dpr-15--explorations-are-quick-tests-in-their-own-section)). Production screens
 and parts are built with `/open-design`, as real components and stories.
 
 Loading this skill unlocks OpenDesign's write and generation tools (`collect_brief`, `confirm_brief`, `start_run`,
@@ -37,7 +37,7 @@ holds it).
 ## 4 · Choose, then hand off to `/open-design`
 
 - Compare the concepts against the user stories, the pattern catalogue and the craft rules, and choose the direction
-  yourself, with why it wins and what lost ([CO-29](../../14-collaboration.md#co-29--design-choices-are-the-designers)).
+  yourself, with why it wins and what lost ([CO-29](../../18-collaboration.md#co-29--design-choices-are-the-designers)).
   When the owner runs this skill to explore with you, show the concepts in Storybook.
 - Once a direction is chosen, switch to `/open-design`: real Vue components in their layers, the mock read live, the
   design system's tokens, the look, the audit and the standing critic. Delete the concept's folder once it's built.
